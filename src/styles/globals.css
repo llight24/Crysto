@@ -1,0 +1,683 @@
+@import "tailwindcss";
+
+:root {
+  /* Typography & Radii from Crysto.pen */
+  --font-ui: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI",
+    "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", "Fira Code", Consolas,
+    monospace;
+  --r-sm: 4px;
+  --r-md: 6px;
+  --r-lg: 10px;
+  --r-xl: 14px;
+
+  /* Light palette tokens (harmonized counterpart to Crysto.pen) */
+  --bg-app-light: #f4f5f8;
+  --bg-panel-light: #ffffff;
+  --bg-surface-light: #f8f9fb;
+  --bg-elevated-light: #eef0f5;
+  --bg-hover-light: #e5e8f0;
+  --bg-input-light: #f7f8fa;
+  --border-subtle-light: #e4e7ee;
+  --border-default-light: #d3d8e3;
+  --border-strong-light: #bcc3d2;
+  --text-primary-light: #12141a;
+  --text-secondary-light: #4f5666;
+  --text-tertiary-light: #7c8394;
+  --text-inverse-light: #ffffff;
+  --accent-light: #2563eb;
+  --accent-strong-light: #3b82f6;
+  --accent-soft-light: rgba(37, 99, 235, 0.12);
+  --accent-line-light: rgba(37, 99, 235, 0.28);
+  --accent-text-light: #1d4ed8;
+  --add-light: #15803d;
+  --add-bg-light: #dcfce7;
+  --add-line-light: #bbf7d0;
+  --mod-light: #2563eb;
+  --mod-bg-light: #dbeafe;
+  --del-light: #dc2626;
+  --del-bg-light: #fee2e2;
+  --del-line-light: #fecaca;
+  --warn-light: #b45309;
+  --warn-soft-light: rgba(217, 119, 6, 0.12);
+  --warn-line-light: rgba(217, 119, 6, 0.3);
+  --scrollbar-thumb-light: #b8bfcc;
+  --scrollbar-thumb-hover-light: #8e97a8;
+  --scrollbar-track-hover-light: #e5e8f0;
+
+  /* Dark palette tokens (exact values from Crysto.pen) */
+  --bg-app-dark: #0c0d10;
+  --bg-panel-dark: #111216;
+  --bg-surface-dark: #16171c;
+  --bg-elevated-dark: #1b1d23;
+  --bg-hover-dark: #20232a;
+  --bg-input-dark: #14151a;
+  --border-subtle-dark: #1e2027;
+  --border-default-dark: #292c35;
+  --border-strong-dark: #3a3e49;
+  --text-primary-dark: #e8e9ed;
+  --text-secondary-dark: #9ba0ab;
+  --text-tertiary-dark: #6a6f7b;
+  --text-inverse-dark: #0c0d10;
+  --accent-dark: #3077ec;
+  --accent-strong-dark: #5b9af7;
+  --accent-soft-dark: #3077ec24;
+  --accent-line-dark: #3077ec4d;
+  --accent-text-dark: #8fbafa;
+  --add-dark: #79c97e;
+  --add-bg-dark: #12261a;
+  --add-line-dark: #1d3a26;
+  --mod-dark: #63a9ff;
+  --mod-bg-dark: #101f31;
+  --del-dark: #f2797f;
+  --del-bg-dark: #2a1419;
+  --del-line-dark: #3b1b22;
+  --warn-dark: #e2b44a;
+  --warn-soft-dark: #e2b44a1f;
+  --warn-line-dark: #e2b44a40;
+  --scrollbar-thumb-dark: #464c58;
+  --scrollbar-thumb-hover-dark: #5a616e;
+  --scrollbar-track-hover-dark: #15171c;
+  --shadow-ambient-light: rgba(15, 23, 42, 0.09);
+  --shadow-key-light: rgba(15, 23, 42, 0.05);
+  --shadow-ring-light: rgba(15, 23, 42, 0.08);
+  --shadow-ambient-dark: rgba(0, 0, 0, 0.34);
+  --shadow-key-dark: rgba(0, 0, 0, 0.22);
+  --shadow-ring-dark: rgba(255, 255, 255, 0.07);
+
+  /* Base fallback values */
+  --bg-app: var(--bg-app-light);
+  --bg-panel: var(--bg-panel-light);
+  --bg-surface: var(--bg-surface-light);
+  --bg-elevated: var(--bg-elevated-light);
+  --bg-hover: var(--bg-hover-light);
+  --bg-input: var(--bg-input-light);
+  --border-subtle: var(--border-subtle-light);
+  --border-default: var(--border-default-light);
+  --border-strong: var(--border-strong-light);
+  --text-primary: var(--text-primary-light);
+  --text-secondary: var(--text-secondary-light);
+  --text-tertiary: var(--text-tertiary-light);
+  --text-muted: var(--text-tertiary-light);
+  --text-inverse: var(--text-inverse-light);
+  --accent: var(--accent-light);
+  --accent-strong: var(--accent-strong-light);
+  --accent-soft: var(--accent-soft-light);
+  --accent-line: var(--accent-line-light);
+  --accent-text: var(--accent-text-light);
+  --add: var(--add-light);
+  --add-bg: var(--add-bg-light);
+  --add-line: var(--add-line-light);
+  --mod: var(--mod-light);
+  --mod-bg: var(--mod-bg-light);
+  --del: var(--del-light);
+  --del-bg: var(--del-bg-light);
+  --del-line: var(--del-line-light);
+  --warn: var(--warn-light);
+  --warn-soft: var(--warn-soft-light);
+  --warn-line: var(--warn-line-light);
+  --scrollbar-thumb: var(--scrollbar-thumb-light);
+  --scrollbar-thumb-hover: var(--scrollbar-thumb-hover-light);
+  --scrollbar-track-hover: var(--scrollbar-track-hover-light);
+  --shadow-ambient: var(--shadow-ambient-light);
+  --shadow-key: var(--shadow-key-light);
+  --shadow-ring: var(--shadow-ring-light);
+
+  /* Compatibility aliases */
+  --success: var(--add);
+  --success-soft: var(--add-bg);
+  --danger: var(--del);
+  --danger-soft: var(--del-bg);
+
+  @media (prefers-color-scheme: dark) {
+    --bg-app: var(--bg-app-dark);
+    --bg-panel: var(--bg-panel-dark);
+    --bg-surface: var(--bg-surface-dark);
+    --bg-elevated: var(--bg-elevated-dark);
+    --bg-hover: var(--bg-hover-dark);
+    --bg-input: var(--bg-input-dark);
+    --border-subtle: var(--border-subtle-dark);
+    --border-default: var(--border-default-dark);
+    --border-strong: var(--border-strong-dark);
+    --text-primary: var(--text-primary-dark);
+    --text-secondary: var(--text-secondary-dark);
+    --text-tertiary: var(--text-tertiary-dark);
+    --text-muted: var(--text-tertiary-dark);
+    --text-inverse: var(--text-inverse-dark);
+    --accent: var(--accent-dark);
+    --accent-strong: var(--accent-strong-dark);
+    --accent-soft: var(--accent-soft-dark);
+    --accent-line: var(--accent-line-dark);
+    --accent-text: var(--accent-text-dark);
+    --add: var(--add-dark);
+    --add-bg: var(--add-bg-dark);
+    --add-line: var(--add-line-dark);
+    --mod: var(--mod-dark);
+    --mod-bg: var(--mod-bg-dark);
+    --del: var(--del-dark);
+    --del-bg: var(--del-bg-dark);
+    --del-line: var(--del-line-dark);
+    --warn: var(--warn-dark);
+    --warn-soft: var(--warn-soft-dark);
+    --warn-line: var(--warn-line-dark);
+    --scrollbar-thumb: var(--scrollbar-thumb-dark);
+    --scrollbar-thumb-hover: var(--scrollbar-thumb-hover-dark);
+    --scrollbar-track-hover: var(--scrollbar-track-hover-dark);
+    --shadow-ambient: var(--shadow-ambient-dark);
+    --shadow-key: var(--shadow-key-dark);
+    --shadow-ring: var(--shadow-ring-dark);
+  }
+
+  @supports (color: light-dark(white, black)) {
+    --bg-app: light-dark(var(--bg-app-light), var(--bg-app-dark));
+    --bg-panel: light-dark(var(--bg-panel-light), var(--bg-panel-dark));
+    --bg-surface: light-dark(var(--bg-surface-light), var(--bg-surface-dark));
+    --bg-elevated: light-dark(var(--bg-elevated-light), var(--bg-elevated-dark));
+    --bg-hover: light-dark(var(--bg-hover-light), var(--bg-hover-dark));
+    --bg-input: light-dark(var(--bg-input-light), var(--bg-input-dark));
+    --border-subtle: light-dark(var(--border-subtle-light), var(--border-subtle-dark));
+    --border-default: light-dark(var(--border-default-light), var(--border-default-dark));
+    --border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
+    --text-primary: light-dark(var(--text-primary-light), var(--text-primary-dark));
+    --text-secondary: light-dark(var(--text-secondary-light), var(--text-secondary-dark));
+    --text-tertiary: light-dark(var(--text-tertiary-light), var(--text-tertiary-dark));
+    --text-muted: light-dark(var(--text-tertiary-light), var(--text-tertiary-dark));
+    --text-inverse: light-dark(var(--text-inverse-light), var(--text-inverse-dark));
+    --accent: light-dark(var(--accent-light), var(--accent-dark));
+    --accent-strong: light-dark(var(--accent-strong-light), var(--accent-strong-dark));
+    --accent-soft: light-dark(var(--accent-soft-light), var(--accent-soft-dark));
+    --accent-line: light-dark(var(--accent-line-light), var(--accent-line-dark));
+    --accent-text: light-dark(var(--accent-text-light), var(--accent-text-dark));
+    --add: light-dark(var(--add-light), var(--add-dark));
+    --add-bg: light-dark(var(--add-bg-light), var(--add-bg-dark));
+    --add-line: light-dark(var(--add-line-light), var(--add-line-dark));
+    --mod: light-dark(var(--mod-light), var(--mod-dark));
+    --mod-bg: light-dark(var(--mod-bg-light), var(--mod-bg-dark));
+    --del: light-dark(var(--del-light), var(--del-dark));
+    --del-bg: light-dark(var(--del-bg-light), var(--del-bg-dark));
+    --del-line: light-dark(var(--del-line-light), var(--del-line-dark));
+    --warn: light-dark(var(--warn-light), var(--warn-dark));
+    --warn-soft: light-dark(var(--warn-soft-light), var(--warn-soft-dark));
+    --warn-line: light-dark(var(--warn-line-light), var(--warn-line-dark));
+    --scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
+    --scrollbar-thumb-hover: light-dark(var(--scrollbar-thumb-hover-light), var(--scrollbar-thumb-hover-dark));
+    --scrollbar-track-hover: light-dark(var(--scrollbar-track-hover-light), var(--scrollbar-track-hover-dark));
+    --shadow-ambient: light-dark(var(--shadow-ambient-light), var(--shadow-ambient-dark));
+    --shadow-key: light-dark(var(--shadow-key-light), var(--shadow-key-dark));
+    --shadow-ring: light-dark(var(--shadow-ring-light), var(--shadow-ring-dark));
+  }
+
+  /* Unified soft elevation shadows + subtle 1px outline ring for popovers, menus, and dialogs */
+  --shadow-popover: 0 0 0 1px var(--shadow-ring), 0 4px 16px var(--shadow-ambient), 0 1px 4px var(--shadow-key);
+  --shadow-dialog: 0 0 0 1px var(--shadow-ring), 0 10px 28px var(--shadow-ambient), 0 2px 8px var(--shadow-key);
+
+  color-scheme: light dark;
+  accent-color: var(--accent);
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+.crysto-scroll-viewport {
+  scrollbar-width: none;
+}
+
+.crysto-scroll-viewport::-webkit-scrollbar {
+  display: none;
+}
+
+/* Align Monaco Editor & DiffEditor scrollbars with Crysto capsule scrollbar spec */
+.monaco-editor .scrollbar .slider {
+  border-radius: 999px !important;
+  background-color: var(--scrollbar-thumb) !important;
+  transition: background-color 140ms ease, width 140ms ease, height 140ms ease !important;
+}
+
+.monaco-editor .scrollbar.vertical:hover .slider {
+  width: 6px !important;
+  background-color: var(--scrollbar-thumb-hover) !important;
+}
+
+.monaco-editor .scrollbar.horizontal:hover .slider {
+  height: 6px !important;
+  background-color: var(--scrollbar-thumb-hover) !important;
+}
+
+.monaco-editor .scrollbar.vertical:hover,
+.monaco-editor .scrollbar.horizontal:hover {
+  background-color: var(--scrollbar-track-hover) !important;
+}
+
+.monaco-editor .decorationsOverviewRuler,
+.monaco-diff-editor .diffOverview {
+  display: none !important;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+}
+
+@supports not (scrollbar-color: auto) {
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: var(--border-default);
+    border-radius: 999px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+/* Native modal dialog (Crysto.pen fixed 720x580 panel, r=14) with top-layer entry/exit animation */
+dialog:modal {
+  overscroll-behavior: contain;
+  background-color: var(--bg-panel);
+  color: var(--text-primary);
+  border: 1px solid var(--border-default);
+  border-radius: var(--r-xl);
+  padding: 0;
+  width: min(720px, 92vw);
+  height: min(580px, 84vh);
+  max-width: 92vw;
+  max-height: 84vh;
+  overflow: hidden;
+  margin: auto;
+  box-shadow: var(--shadow-dialog);
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 210ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-behavior: allow-discrete;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog:modal {
+    transform: scale(0.96) translateY(8px);
+  }
+}
+
+dialog[open] {
+  display: flex;
+  flex-direction: column;
+  opacity: 1;
+}
+
+@starting-style {
+  dialog[open] {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] {
+    transform: none;
+  }
+
+  @starting-style {
+    dialog[open] {
+      transform: scale(0.96) translateY(8px);
+    }
+  }
+}
+
+dialog::backdrop {
+  background-color: rgba(0, 0, 0, 0);
+  backdrop-filter: blur(0px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+  transition-property: background-color, backdrop-filter, display, overlay;
+  transition-duration: 210ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-behavior: allow-discrete;
+}
+
+dialog[open]::backdrop {
+  background-color: rgba(0, 0, 0, 0.58);
+  backdrop-filter: blur(4px);
+}
+
+@starting-style {
+  dialog[open]::backdrop {
+    background-color: rgba(0, 0, 0, 0);
+    backdrop-filter: blur(0px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog:modal,
+  dialog::backdrop {
+    transition-duration: 100ms;
+  }
+}
+
+/* Markdown preview typography */
+.md-preview {
+  line-height: 1.72;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+.md-preview h1 {
+  font-size: 1.55em;
+  font-weight: 600;
+  margin: 0.8em 0 0.45em;
+  padding-bottom: 0.28em;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.md-preview h2 {
+  font-size: 1.28em;
+  font-weight: 600;
+  margin: 0.8em 0 0.35em;
+}
+.md-preview h3 {
+  font-size: 1.1em;
+  font-weight: 600;
+  margin: 0.7em 0 0.3em;
+}
+.md-preview p {
+  margin: 0.55em 0;
+}
+.md-preview ul,
+.md-preview ol {
+  padding-left: 1.45em;
+  margin: 0.45em 0;
+}
+.md-preview ul {
+  list-style-type: disc;
+}
+.md-preview ol {
+  list-style-type: decimal;
+}
+.md-preview blockquote {
+  border-left: 2.5px solid var(--accent);
+  padding: 0.25em 0.9em;
+  margin: 0.7em 0;
+  color: var(--text-secondary);
+  background: var(--bg-surface);
+  border-radius: 0 var(--r-md) var(--r-md) 0;
+}
+.md-preview code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  background: var(--bg-elevated);
+  padding: 0.14em 0.38em;
+  border-radius: var(--r-sm);
+}
+.md-preview pre {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-md);
+  padding: 0.85em 1em;
+  overflow-x: auto;
+  margin: 0.7em 0;
+}
+.md-preview pre code {
+  background: transparent;
+  padding: 0;
+}
+.md-preview table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0.7em 0;
+}
+.md-preview th,
+.md-preview td {
+  border: 1px solid var(--border-subtle);
+  padding: 0.42em 0.7em;
+  text-align: left;
+}
+.md-preview th {
+  background: var(--bg-surface);
+  font-weight: 600;
+}
+.md-preview a {
+  color: var(--accent-text);
+  text-decoration: underline;
+}
+
+/* True WYSIWYG (TipTap / ProseMirror) Markdown editor styling */
+.crysto-wysiwyg {
+  min-height: 220px;
+  caret-color: var(--accent);
+}
+
+.crysto-wysiwyg p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--text-tertiary);
+  pointer-events: none;
+}
+
+.crysto-wysiwyg hr {
+  border: none;
+  border-top: 1px solid var(--border-default);
+  margin: 1.1em 0;
+}
+
+.crysto-wysiwyg ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0.25em;
+}
+
+.crysto-wysiwyg ul[data-type="taskList"] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5em;
+}
+
+.crysto-wysiwyg ul[data-type="taskList"] li > label {
+  margin-top: 0.28em;
+  user-select: none;
+}
+
+.crysto-wysiwyg ul[data-type="taskList"] li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.crysto-wysiwyg ul[data-type="taskList"] li[data-checked="true"] > div {
+  text-decoration: line-through;
+  color: var(--text-tertiary);
+}
+
+/* Rich inline Composer input (Crysto.pen) */
+.composer-editable:empty::before {
+  content: attr(data-placeholder);
+  color: var(--text-tertiary);
+  pointer-events: none;
+}
+
+.composer-inline-ref {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent-text);
+  font-size: 12px;
+  line-height: 1.5;
+  vertical-align: baseline;
+  margin: 0 2px;
+  user-select: all;
+}
+
+/* Smooth collapsible container & model save feedback transitions */
+.crysto-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translateY(-4px);
+  pointer-events: none;
+  transition:
+    grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 190ms ease,
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.crysto-collapse[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.crysto-collapse-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+@keyframes crysto-model-saved-flash {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--add) 45%, transparent);
+    border-color: var(--add-line);
+  }
+  30% {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--add) 26%, transparent);
+    border-color: var(--add);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+@keyframes crysto-badge-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.crysto-model-card-saved {
+  animation: crysto-model-saved-flash 1050ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.crysto-badge-pop {
+  animation: crysto-badge-pop 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.crysto-number-input::-webkit-inner-spin-button,
+.crysto-number-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.crysto-number-input {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* Unified floating popover / dropdown entry & exit animation */
+.crysto-popover {
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.crysto-popover[data-side="up"] {
+  transform-origin: bottom center;
+  transform: translateY(6px) scale(0.97);
+}
+
+.crysto-popover[data-side="down"] {
+  transform-origin: top center;
+  transform: translateY(-6px) scale(0.97);
+}
+
+.crysto-popover[data-side="right"] {
+  transform-origin: left center;
+  transform: translateX(-6px) scale(0.97);
+}
+
+.crysto-popover[data-side="left"] {
+  transform-origin: right center;
+  transform: translateX(6px) scale(0.97);
+}
+
+.crysto-popover[data-state="open"] {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(0, 0) scale(1);
+}
+
+/* Unified tab / mode / conversation view transition */
+@keyframes crysto-view-enter {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.crysto-view-enter {
+  animation: crysto-view-enter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Freeze scattered element CSS transitions during atomic theme View Transition */
+:root[data-theme-switching="true"],
+:root[data-theme-switching="true"] *,
+:root[data-theme-switching="true"] *::before,
+:root[data-theme-switching="true"] *::after {
+  transition: none !important;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 260ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  mix-blend-mode: normal;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
+  .crysto-popover {
+    transform: none !important;
+    transition-duration: 90ms !important;
+  }
+
+  .crysto-view-enter {
+    animation: none !important;
+  }
+
+  .crysto-collapse,
+  .crysto-model-card-saved,
+  .crysto-badge-pop {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+

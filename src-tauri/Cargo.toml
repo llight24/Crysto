@@ -1,0 +1,31 @@
+[package]
+name = "crysto"
+version = "0.0.1"
+description = "Local-first AI Markdown note-taking and diff-review desktop app"
+authors = ["Crysto"]
+edition = "2021"
+
+[lib]
+name = "crysto_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1", features = ["v4"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+walkdir = "2"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "gzip", "brotli", "deflate"] }
+scraper = "0.22"
+htmd = "0.2"
+url = "2"
+
+[dev-dependencies]
+tempfile = "3"
