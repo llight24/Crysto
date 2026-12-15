@@ -427,7 +427,7 @@ export function ModelSelectorMenu({
   };
 
   return (
-    <div ref={triggerWrapRef} className="relative inline-flex">
+    <div ref={triggerWrapRef} className="relative inline-flex min-w-0 max-w-full">
       {trigger}
 
       {mounted &&

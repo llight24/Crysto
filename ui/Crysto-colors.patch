@@ -1,0 +1,303 @@
+--- a/src/components/chat/Composer.tsx
++++ b/src/components/chat/Composer.tsx
+@@ -690,7 +690,7 @@
+                 style={{
+                   backgroundColor: "var(--bg-surface)",
+                   borderColor: "var(--border-subtle)",
+-                  color: "var(--warn)",
++                  color: "var(--warn-text)",
+                 }}
+               >
+                 配置模型
+@@ -748,7 +748,7 @@
+                 className="flex items-center gap-[5px] rounded-[6px] border px-[9px] py-[5px] text-[11px] font-semibold text-white cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                 style={{
+                   backgroundColor: "var(--accent)",
+-                  borderColor: "#5B9AF740",
++                  borderColor: "#5794ff40",
+                 }}
+               >
+                 <ArrowUp className="h-[11px] w-[11px]" />
+--- a/src/components/chat/ConversationSidebar.tsx
++++ b/src/components/chat/ConversationSidebar.tsx
+@@ -214,7 +214,7 @@
+                   style={{
+                     color: settings.vaultPath
+                       ? "var(--text-tertiary)"
+-                      : "var(--warn)",
++                      : "var(--warn-text)",
+                   }}
+                 />
+                 <span
+@@ -222,7 +222,7 @@
+                   style={{
+                     color: settings.vaultPath
+                       ? "var(--text-secondary)"
+-                      : "var(--warn)",
++                      : "var(--warn-text)",
+                   }}
+                 >
+                   {vaultDisplayName}
+--- a/src/components/chat/ModelSelectorMenu.tsx
++++ b/src/components/chat/ModelSelectorMenu.tsx
+@@ -400,7 +400,7 @@
+           style={{
+             opacity: isFav || isHovered ? 1 : 0,
+             pointerEvents: isFav || isHovered ? "auto" : "none",
+-            color: isFav ? "var(--warn)" : "var(--text-tertiary)",
++            color: isFav ? "var(--warn-text)" : "var(--text-tertiary)",
+           }}
+         >
+           <Star
+@@ -458,7 +458,7 @@
+                 <div className="flex items-center gap-[5px] pt-[5px] pr-[8px] pb-[4px] pl-[8px]">
+                   <Star
+                     className="h-[9px] w-[9px]"
+-                    style={{ color: "var(--warn)" }}
++                    style={{ color: "var(--warn-text)" }}
+                   />
+                   <span
+                     className="text-[9px] font-semibold tracking-[0.8px]"
+--- a/src/components/layout/TopBar.tsx
++++ b/src/components/layout/TopBar.tsx
+@@ -14,7 +14,7 @@
+         <div
+           className="flex h-[22px] w-[22px] items-center justify-center rounded-[7px] shrink-0"
+           style={{
+-            background: "linear-gradient(225deg, #6FA5F5 0%, #1E5FC9 100%)",
++            background: "linear-gradient(225deg, var(--accent-strong) 0%, var(--accent) 100%)",
+           }}
+         >
+           <Sparkles className="h-[13px] w-[13px] text-white" />
+--- a/src/components/review/GitHistoryView.tsx
++++ b/src/components/review/GitHistoryView.tsx
+@@ -644,12 +644,12 @@
+             <div className="flex items-start gap-2 min-w-0">
+               <AlertTriangle
+                 className="h-3.5 w-3.5 shrink-0 mt-0.5"
+-                style={{ color: "var(--warn)" }}
++                style={{ color: "var(--warn-text)" }}
+               />
+               <div className="flex flex-col gap-0.5 min-w-0">
+                 <span
+                   className="text-[11px] font-medium"
+-                  style={{ color: "var(--warn)" }}
++                  style={{ color: "var(--warn-text)" }}
+                 >
+                   {confirmAction.type === "file"
+                     ? `确认将「${confirmAction.path}」回档至快照 ${confirmAction.commit.shortHash}`
+@@ -670,7 +670,7 @@
+                 className="rounded-[4px] border px-2 py-1 text-[10.5px] cursor-pointer"
+                 style={{
+                   borderColor: "var(--warn-line)",
+-                  color: "var(--warn)",
++                  color: "var(--warn-text)",
+                 }}
+               >
+                 取消
+@@ -682,7 +682,7 @@
+                 className="rounded-[4px] px-2.5 py-1 text-[10.5px] font-semibold cursor-pointer disabled:opacity-50"
+                 style={{
+                   backgroundColor: "var(--warn)",
+-                  color: "var(--text-inverse)",
++                  color: "#1a1508",
+                 }}
+               >
+                 {busy ? "回档中…" : "确认回档"}
+@@ -745,7 +745,7 @@
+                 style={{
+                   backgroundColor: "var(--warn-soft)",
+                   borderColor: "var(--warn-line)",
+-                  color: "var(--warn)",
++                  color: "var(--warn-text)",
+                 }}
+               >
+                 <RotateCcw className="h-3 w-3" />
+--- a/src/components/review/monacoSetup.ts
++++ b/src/components/review/monacoSetup.ts
+@@ -22,7 +22,7 @@
+     colors: {
+       "editor.background": "#0C0D10",
+       "editor.foreground": "#E8E9ED",
+-      "editorLineNumber.foreground": "#6A6F7B",
++      "editorLineNumber.foreground": "#838a99",
+       "editorLineNumber.activeForeground": "#9BA0AB",
+       "editor.lineHighlightBackground": "#16171C",
+       "editorGutter.background": "#0C0D10",
+--- a/src/components/review/ReviewPane.tsx
++++ b/src/components/review/ReviewPane.tsx
+@@ -836,7 +836,7 @@
+                       className="flex items-center gap-[5px] rounded-[6px] border px-[12px] py-[6px] text-[11.5px] font-semibold text-white cursor-pointer transition-opacity hover:opacity-95 disabled:opacity-50"
+                       style={{
+                         backgroundColor: "var(--accent)",
+-                        borderColor: "rgba(91, 154, 247, 0.33)",
++                        borderColor: "rgba(87, 148, 255, 0.33)",
+                       }}
+                     >
+                       <Check className="h-[12px] w-[12px]" aria-hidden="true" />
+@@ -1064,7 +1064,7 @@
+                         style={{
+                           backgroundColor: "var(--bg-surface)",
+                           borderColor: "var(--border-subtle)",
+-                          color: isFav ? "var(--warn)" : "var(--text-tertiary)",
++                          color: isFav ? "var(--warn-text)" : "var(--text-tertiary)",
+                         }}
+                       >
+                         <Star
+@@ -1284,7 +1284,7 @@
+                 className="rounded-full px-[4px] font-mono text-[8.5px] font-medium"
+                 style={{
+                   backgroundColor: "var(--warn-soft)",
+-                  color: "var(--warn)",
++                  color: "var(--warn-text)",
+                 }}
+               >
+                 {pendingChanges.length > 0
+--- a/src/components/review/VaultExplorer.tsx
++++ b/src/components/review/VaultExplorer.tsx
+@@ -194,7 +194,7 @@
+       ) : isFav ? (
+         <Star
+           className="h-[9px] w-[9px] shrink-0 fill-current"
+-          style={{ color: "var(--warn)" }}
++          style={{ color: "var(--warn-text)" }}
+         />
+       ) : null}
+     </button>
+--- a/src/components/settings/ModelForm.tsx
++++ b/src/components/settings/ModelForm.tsx
+@@ -328,7 +328,7 @@
+         className="flex h-[13px] w-[13px] items-center justify-center rounded-[3px] border transition-colors"
+         style={{
+           backgroundColor: checked ? "var(--accent)" : "transparent",
+-          borderColor: checked ? "#5B9AF766" : "var(--border-strong)",
++          borderColor: checked ? "#5794ff66" : "var(--border-strong)",
+         }}
+       >
+         {checked && (
+@@ -583,7 +583,7 @@
+                   <span
+                     className="rounded-[3px] px-[4px] font-mono text-[7.5px]"
+                     style={{
+-                      backgroundColor: "#3077EC33",
++                      backgroundColor: "#1465ff33",
+                       color: "var(--accent-text)",
+                     }}
+                   >
+--- a/src/components/settings/SettingsDialog.tsx
++++ b/src/components/settings/SettingsDialog.tsx
+@@ -226,7 +226,7 @@
+         className="mt-[2px] flex h-[16px] w-[16px] shrink-0 items-center justify-center rounded-[4px] border transition-colors"
+         style={{
+           backgroundColor: checked ? "var(--accent)" : "transparent",
+-          borderColor: checked ? "#5B9AF766" : "var(--border-strong)",
++          borderColor: checked ? "#5794ff66" : "var(--border-strong)",
+         }}
+       >
+         {checked && (
+--- a/src/styles/globals.css
++++ b/src/styles/globals.css
+@@ -27,22 +27,22 @@
+   --text-secondary-light: #4f5666;
+   --text-tertiary-light: #7c8394;
+   --text-inverse-light: #ffffff;
+-  --accent-light: #3077ec;
+-  --accent-strong-light: #5b9af7;
+-  --accent-soft-light: #3077ec24;
+-  --accent-line-light: #3077ec4d;
+-  --accent-text-light: #3077ec;
++  --accent-light: #1465ff;
++  --accent-strong-light: #5794ff;
++  --accent-soft-light: #1465ff29;
++  --accent-line-light: #1465ff59;
++  --accent-text-light: #104fc9;
+   --add-light: #79c97e;
+   --add-bg-light: #79c97e1f;
+   --add-line-light: #79c97e4d;
+-  --mod-light: #63a9ff;
+-  --mod-bg-light: #63a9ff1f;
++  --mod-light: #69b5ff;
++  --mod-bg-light: #69b5ff1f;
+   --del-light: #f2797f;
+   --del-bg-light: #f2797f1f;
+   --del-line-light: #f2797f4d;
+-  --warn-light: #e2b44a;
+-  --warn-soft-light: #e2b44a24;
+-  --warn-line-light: #e2b44a4d;
++  --warn-light: #ffca05;
++  --warn-soft-light: #ffca0524;
++  --warn-line-light: #ffca054d;
+   --scrollbar-thumb-light: #b8bfcc;
+   --scrollbar-thumb-hover-light: #8e97a8;
+   --scrollbar-track-hover-light: #e5e8f0;
+@@ -61,24 +61,24 @@
+   --text-body-dark: #d4d7df;
+   --text-code-dark: #c6cad4;
+   --text-secondary-dark: #9ba0ab;
+-  --text-tertiary-dark: #6a6f7b;
++  --text-tertiary-dark: #838a99;
+   --text-inverse-dark: #0c0d10;
+-  --accent-dark: #3077ec;
+-  --accent-strong-dark: #5b9af7;
+-  --accent-soft-dark: #3077ec24;
+-  --accent-line-dark: #3077ec4d;
+-  --accent-text-dark: #8fbafa;
++  --accent-dark: #1465ff;
++  --accent-strong-dark: #5794ff;
++  --accent-soft-dark: #1465ff29;
++  --accent-line-dark: #1465ff59;
++  --accent-text-dark: #94baff;
+   --add-dark: #79c97e;
+   --add-bg-dark: #12261a;
+   --add-line-dark: #1d3a26;
+-  --mod-dark: #63a9ff;
+-  --mod-bg-dark: #101f31;
++  --mod-dark: #69b5ff;
++  --mod-bg-dark: #102239;
+   --del-dark: #f2797f;
+   --del-bg-dark: #2a1419;
+   --del-line-dark: #3b1b22;
+-  --warn-dark: #e2b44a;
+-  --warn-soft-dark: #e2b44a1f;
+-  --warn-line-dark: #e2b44a40;
++  --warn-dark: #ffca05;
++  --warn-soft-dark: #ffca051a;
++  --warn-line-dark: #ffca054d;
+   --scrollbar-thumb-dark: #464c58;
+   --scrollbar-thumb-hover-dark: #5a616e;
+   --scrollbar-track-hover-dark: #15171c;
+@@ -120,6 +120,7 @@
+   --del-bg: var(--del-bg-light);
+   --del-line: var(--del-line-light);
+   --warn: var(--warn-light);
++  --warn-text: #765600;
+   --warn-soft: var(--warn-soft-light);
+   --warn-line: var(--warn-line-light);
+   --scrollbar-thumb: var(--scrollbar-thumb-light);
+@@ -166,6 +167,7 @@
+     --del-bg: var(--del-bg-dark);
+     --del-line: var(--del-line-dark);
+     --warn: var(--warn-dark);
++    --warn-text: var(--warn-dark);
+     --warn-soft: var(--warn-soft-dark);
+     --warn-line: var(--warn-line-dark);
+     --scrollbar-thumb: var(--scrollbar-thumb-dark);
+@@ -207,6 +209,7 @@
+     --del-bg: light-dark(var(--del-bg-light), var(--del-bg-dark));
+     --del-line: light-dark(var(--del-line-light), var(--del-line-dark));
+     --warn: light-dark(var(--warn-light), var(--warn-dark));
++    --warn-text: light-dark(#765600, var(--warn-dark));
+     --warn-soft: light-dark(var(--warn-soft-light), var(--warn-soft-dark));
+     --warn-line: light-dark(var(--warn-line-light), var(--warn-line-dark));
+     --scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
+--- a/src/components/chat/MessageList.tsx
++++ b/src/components/chat/MessageList.tsx
+@@ -180,7 +180,7 @@
+                                 ? "var(--warn-soft)"
+                                 : "var(--bg-surface)",
+                               color: isPending
+-                                ? "var(--warn)"
++                                ? "var(--warn-text)"
+                                 : "var(--text-muted)",
+                             }}
+                           >

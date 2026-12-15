@@ -14,6 +14,8 @@ export default function App() {
   const loadPendingChanges = useVaultStore((s) => s.loadPendingChanges);
   const refreshVault = useVaultStore((s) => s.refreshVault);
   const rightPanelCollapsed = useVaultStore((s) => s.rightPanelCollapsed);
+  const leftSidebarOpen = useVaultStore((s) => s.leftSidebarOpen);
+  const rightSidebarOpen = useVaultStore((s) => s.rightSidebarOpen);
 
   useEffect(() => {
     (async () => {
@@ -34,6 +36,8 @@ export default function App() {
         right={<ReviewPane />}
         rightCollapsed={rightPanelCollapsed}
         initialLeftPercent={42}
+        minLeftPx={leftSidebarOpen ? 460 : 280}
+        minRightPx={rightSidebarOpen ? 640 : 380}
       />
       <SettingsDialog />
     </div>

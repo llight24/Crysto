@@ -8,6 +8,7 @@ interface MonacoDiffViewProps {
   renderSideBySide: boolean;
   editable?: boolean;
   onModifiedChange?: (value: string) => void;
+  onDiffCountChange?: (count: number) => void;
   diffNavigatorRef?: React.MutableRefObject<{
     next: () => void;
     prev: () => void;
@@ -20,15 +21,18 @@ export function MonacoDiffView({
   renderSideBySide,
   editable = false,
   onModifiedChange,
+  onDiffCountChange,
   diffNavigatorRef,
 }: MonacoDiffViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<monaco.editor.IStandaloneDiffEditor | null>(null);
   const onChangeRef = useRef(onModifiedChange);
+  const onDiffCountRef = useRef(onDiffCountChange);
   const isUpdatingFromPropRef = useRef(false);
   const monacoTheme = useResolvedMonacoTheme();
 
   onChangeRef.current = onModifiedChange;
+  onDiffCountRef.current = onDiffCountChange;
 
   useEffect(() => {
     ensureMonacoConfigured();
@@ -38,6 +42,7 @@ export function MonacoDiffView({
       theme: monacoTheme,
       automaticLayout: true,
       renderSideBySide,
+      useInlineViewWhenSpaceIsLimited: false,
       readOnly: !editable,
       originalEditable: false,
       wordWrap: "on",
@@ -68,6 +73,11 @@ export function MonacoDiffView({
       onChangeRef.current?.(modifiedModel.getValue());
     });
 
+    const diffSub = diffEditor.onDidUpdateDiff(() => {
+      const changes = diffEditor.getLineChanges();
+      onDiffCountRef.current?.(changes ? changes.length : 0);
+    });
+
     editorRef.current = diffEditor;
 
     if (diffNavigatorRef) {
@@ -81,6 +91,7 @@ export function MonacoDiffView({
       if (diffNavigatorRef) {
         diffNavigatorRef.current = null;
       }
+      diffSub.dispose();
       sub.dispose();
       diffEditor.setModel(null);
       originalModel.dispose();
@@ -100,6 +111,7 @@ export function MonacoDiffView({
   useEffect(() => {
     editorRef.current?.updateOptions({
       renderSideBySide,
+      useInlineViewWhenSpaceIsLimited: false,
       readOnly: !editable,
     });
   }, [renderSideBySide, editable]);

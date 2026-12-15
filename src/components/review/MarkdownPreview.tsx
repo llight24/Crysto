@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { EditorContent, useEditor } from "@tiptap/react";
+import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
 import TaskList from "@tiptap/extension-task-list";
@@ -25,6 +25,8 @@ interface MarkdownPreviewProps {
   onSave?: () => void;
   /** Relative note path for quoting selected text into the AI assistant */
   sourcePath?: string;
+  /** Optional callback exposing the underlying TipTap Editor instance for external toolbars */
+  onEditorReady?: (editor: Editor | null) => void;
 }
 
 function splitFrontmatter(raw: string): { frontmatter: string; body: string } {
@@ -63,6 +65,7 @@ export function MarkdownPreview({
   onChange,
   onSave,
   sourcePath,
+  onEditorReady,
 }: MarkdownPreviewProps) {
   const enqueueQuote = useChatStore((s) => s.enqueueQuote);
 
@@ -211,6 +214,14 @@ export function MarkdownPreview({
     },
     []
   );
+
+  // Expose editor instance to external formatting toolbars (Crysto 2.0 Vault toolbar)
+  useEffect(() => {
+    onEditorReady?.(editor ?? null);
+    return () => {
+      onEditorReady?.(null);
+    };
+  }, [editor, onEditorReady]);
 
   // Sync editable prop changes
   useEffect(() => {

@@ -10,11 +10,34 @@ import { useSettingsStore } from "./useSettingsStore";
 
 export type RightPaneMode = "review" | "vault" | "history";
 
+export const RIGHT_SIDEBAR_MIN = 280;
+export const RIGHT_SIDEBAR_MAX = 420;
+export const RIGHT_SIDEBAR_DEFAULT = 338;
+export const MIN_RIGHT_MAIN_PX = 360;
+const RIGHT_SIDEBAR_STORAGE_KEY = "crysto:width-right-sidebar";
+
+export function clampRightSidebarWidth(
+  desired: number,
+  totalWidth: number
+): number {
+  const dynamicMax =
+    totalWidth > 0
+      ? Math.max(
+          RIGHT_SIDEBAR_MIN,
+          Math.min(RIGHT_SIDEBAR_MAX, totalWidth - MIN_RIGHT_MAIN_PX)
+        )
+      : RIGHT_SIDEBAR_MAX;
+  return Math.min(dynamicMax, Math.max(RIGHT_SIDEBAR_MIN, desired));
+}
+
 interface VaultState {
   fileTree: FileNode[];
   pendingChanges: PendingChange[];
   activeChangeId: string | null;
   activeRightMode: RightPaneMode;
+  leftSidebarOpen: boolean;
+  rightSidebarOpen: boolean;
+  rightSidebarWidth: number;
   rightPanelCollapsed: boolean;
   favoriteNotes: string[];
 
@@ -40,6 +63,11 @@ interface VaultState {
 
   setActiveChangeId: (id: string | null) => void;
   setActiveRightMode: (mode: RightPaneMode) => void;
+  setLeftSidebarOpen: (open: boolean) => void;
+  setRightSidebarOpen: (open: boolean) => void;
+  toggleRightSidebar: () => void;
+  setRightSidebarWidth: (width: number | ((prev: number) => number)) => void;
+  persistRightSidebarWidth: () => void;
   setRightPanelCollapsed: (collapsed: boolean) => void;
   toggleFavoriteNote: (relPath: string) => void;
   createNewNote: (relPath: string) => Promise<void>;
@@ -60,6 +88,17 @@ export const useVaultStore = create<VaultState>((set, get) => ({
   pendingChanges: [],
   activeChangeId: null,
   activeRightMode: "review",
+  leftSidebarOpen: true,
+  rightSidebarOpen: true,
+  rightSidebarWidth: (() => {
+    try {
+      const saved = Number(localStorage.getItem(RIGHT_SIDEBAR_STORAGE_KEY));
+      if (saved >= RIGHT_SIDEBAR_MIN && saved <= RIGHT_SIDEBAR_MAX) return saved;
+    } catch {
+      // ignore
+    }
+    return RIGHT_SIDEBAR_DEFAULT;
+  })(),
   rightPanelCollapsed: false,
   favoriteNotes: (() => {
     try {
@@ -206,6 +245,28 @@ export const useVaultStore = create<VaultState>((set, get) => ({
   setActiveChangeId: (activeChangeId) => set({ activeChangeId }),
   setActiveRightMode: (activeRightMode) =>
     set({ activeRightMode, rightPanelCollapsed: false }),
+  setLeftSidebarOpen: (leftSidebarOpen) => set({ leftSidebarOpen }),
+  setRightSidebarOpen: (rightSidebarOpen) => set({ rightSidebarOpen }),
+  toggleRightSidebar: () =>
+    set((state) => ({ rightSidebarOpen: !state.rightSidebarOpen })),
+  setRightSidebarWidth: (widthOrUpdater) =>
+    set((state) => {
+      const next =
+        typeof widthOrUpdater === "function"
+          ? widthOrUpdater(state.rightSidebarWidth)
+          : widthOrUpdater;
+      return next === state.rightSidebarWidth ? state : { rightSidebarWidth: next };
+    }),
+  persistRightSidebarWidth: () => {
+    try {
+      localStorage.setItem(
+        RIGHT_SIDEBAR_STORAGE_KEY,
+        String(get().rightSidebarWidth)
+      );
+    } catch {
+      // ignore
+    }
+  },
   setRightPanelCollapsed: (rightPanelCollapsed) => set({ rightPanelCollapsed }),
   toggleFavoriteNote: (relPath: string) => {
     const curr = get().favoriteNotes;

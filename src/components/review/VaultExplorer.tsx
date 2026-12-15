@@ -3,6 +3,7 @@ import {
   ChevronRight,
   FileText,
   Folder,
+  Library,
   Plus,
   Search,
   Star,
@@ -102,7 +103,7 @@ function TreeItem({
               onDirKeyToggle(node.path, depth);
             }
           }}
-          className="flex h-[30px] w-full items-center gap-[5px] rounded-[5px] px-[6px] text-left cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
+          className="flex h-[36px] w-full items-center gap-[5px] rounded-[10px] px-[6px] text-left cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
           style={{
             paddingLeft: `${depth * 12 + 6}px`,
             color: "var(--text-secondary)",
@@ -118,11 +119,11 @@ function TreeItem({
             className="h-[11px] w-[11px] shrink-0"
             style={{ color: "var(--text-tertiary)" }}
           />
-          <span className="flex-1 truncate text-[11.5px] font-medium">
+          <span className="flex-1 truncate text-[13px] font-medium">
             {node.name}
           </span>
           <span
-            className="font-mono text-[9px] shrink-0"
+            className="font-mono text-[11px] shrink-0"
             style={{ color: "var(--text-tertiary)" }}
           >
             {fileCount}
@@ -157,7 +158,7 @@ function TreeItem({
     <button
       type="button"
       onClick={() => onSelect(node.path)}
-      className="relative flex h-[28px] w-full items-center gap-[5px] rounded-[5px] border pr-[6px] text-left cursor-pointer transition-colors"
+      className="flex h-[36px] w-full items-center gap-[5px] rounded-[10px] border pr-[6px] text-left cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
       style={{
         paddingLeft: `${depth * 12 + 20}px`,
         backgroundColor: isSelected ? "var(--bg-surface)" : "transparent",
@@ -167,7 +168,7 @@ function TreeItem({
     >
       {isSelected && (
         <span
-          className="absolute left-0 top-1/2 -translate-y-1/2 h-[10px] w-[2px] rounded-[1px]"
+          className="h-[10px] w-[2px] shrink-0 rounded-[1px]"
           style={{ backgroundColor: "var(--accent)" }}
         />
       )}
@@ -177,11 +178,17 @@ function TreeItem({
           color: isSelected ? "var(--accent-text)" : "var(--text-tertiary)",
         }}
       />
-      <span className="flex-1 truncate text-[11.5px]">{node.name}</span>
+      <span
+        className={`flex-1 truncate text-[13px] ${
+          isSelected ? "font-medium" : "font-normal"
+        }`}
+      >
+        {node.name}
+      </span>
       {isPending ? (
         <span
-          className="shrink-0 text-[8.5px]"
-          style={{ color: "var(--accent-text)" }}
+          className="shrink-0 font-mono text-[8.5px]"
+          style={{ color: "var(--text-tertiary)" }}
         >
           待审阅
         </span>
@@ -195,7 +202,7 @@ function TreeItem({
   );
 }
 
-export function VaultExplorer({ width = 262 }: { width?: number }) {
+export function VaultExplorer({ width = 338 }: { width?: number }) {
   const {
     fileTree,
     selectedNotePath,
@@ -210,11 +217,23 @@ export function VaultExplorer({ width = 262 }: { width?: number }) {
   const [creating, setCreating] = useState(false);
   const [newPath, setNewPath] = useState("");
   const [openMap, setOpenMap] = useState<Record<string, boolean>>({});
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const dragToggleRef = useRef<{
     active: boolean;
     targetOpen: boolean;
     visited: Set<string>;
   }>({ active: false, targetOpen: true, visited: new Set() });
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   useEffect(() => {
     const endDrag = () => {
@@ -300,19 +319,20 @@ export function VaultExplorer({ width = 262 }: { width?: number }) {
 
   return (
     <aside
-      className="flex shrink-0 flex-col h-full overflow-hidden select-none"
+      className="flex shrink-0 flex-col h-full overflow-hidden border-l select-none"
       style={{
         width: `${width}px`,
-        backgroundColor: "var(--bg-panel)",
+        backgroundColor: "var(--rail)",
+        borderLeftColor: "var(--border-subtle)",
       }}
     >
-      {/* Tree Search (p=10, 28px search box) */}
+      {/* Tree Search (p=10 12, 32px search box, exact Crysto 2.0 spec) */}
       <div
-        className="border-b p-[10px]"
+        className="border-b px-[12px] py-[10px]"
         style={{ borderColor: "var(--border-subtle)" }}
       >
         <div
-          className="flex h-[28px] items-center gap-[6px] rounded-[6px] border px-[8px]"
+          className="flex h-[32px] items-center gap-[6px] rounded-[6px] border px-[8px]"
           style={{
             backgroundColor: "var(--bg-input)",
             borderColor: "var(--border-default)",
@@ -323,11 +343,12 @@ export function VaultExplorer({ width = 262 }: { width?: number }) {
             style={{ color: "var(--text-tertiary)" }}
           />
           <input
+            ref={searchInputRef}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="搜索笔记、标签或全文"
-            className="flex-1 min-w-0 bg-transparent text-[10.5px] outline-none"
+            className="flex-1 min-w-0 bg-transparent text-[11px] outline-none"
             style={{ color: "var(--text-primary)" }}
           />
           <span
@@ -342,8 +363,8 @@ export function VaultExplorer({ width = 262 }: { width?: number }) {
         </div>
       </div>
 
-      {/* Tree Filters (全部 / 收藏 / 待审阅) */}
-      <div className="flex items-center gap-[3px] px-[10px] pt-[8px] pb-[6px]">
+      {/* Tree Filters (全部 / 收藏 / 待审阅, p=12 16) */}
+      <div className="flex items-center gap-[3px] px-[16px] py-[12px]">
         {(
           [
             { id: "all", label: "全部" },
@@ -357,7 +378,9 @@ export function VaultExplorer({ width = 262 }: { width?: number }) {
               key={pill.id}
               type="button"
               onClick={() => setFilter(pill.id)}
-              className="rounded-full border px-[7px] py-[2px] text-[9.5px] cursor-pointer transition-colors"
+              className={`rounded-full border px-[7px] py-[2px] text-[11px] cursor-pointer transition-colors ${
+                active ? "font-medium" : "font-normal"
+              }`}
               style={{
                 backgroundColor: active ? "var(--bg-elevated)" : "transparent",
                 borderColor: active ? "var(--border-default)" : "transparent",
@@ -370,10 +393,10 @@ export function VaultExplorer({ width = 262 }: { width?: number }) {
         })}
       </div>
 
-      {/* Tree List */}
+      {/* Tree List (p=0 12, gap=4) */}
       <ScrollArea
         className="flex-1"
-        viewportClassName="px-[6px] pb-2 flex flex-col gap-[1px]"
+        viewportClassName="px-[12px] pb-2 flex flex-col gap-[4px]"
       >
         {visibleTree.length === 0 ? (
           <div
@@ -431,21 +454,25 @@ export function VaultExplorer({ width = 262 }: { width?: number }) {
         </form>
       )}
 
-      {/* Tree Footer (p=8 10) */}
+      {/* Tree Footer (32px bg-panel status bar aligned with left 笔记预览状态栏, exact Crysto 2.0 ijNt7) */}
       <div
-        className="flex items-center justify-between border-t px-[10px] py-[8px]"
-        style={{ borderColor: "var(--border-subtle)" }}
+        className="flex h-[32px] shrink-0 items-center justify-between gap-[6px] border-t px-[18px]"
+        style={{
+          backgroundColor: "var(--bg-panel)",
+          borderColor: "var(--border-subtle)",
+        }}
       >
-        <span
-          className="font-mono text-[9px]"
+        <div
+          className="flex items-center gap-[4px] min-w-0 font-mono text-[11px]"
           style={{ color: "var(--text-tertiary)" }}
         >
-          {totalCount} 篇笔记
-        </span>
+          <Library className="h-[10px] w-[10px] shrink-0" aria-hidden="true" />
+          <span className="truncate">{totalCount} 篇 · 已索引</span>
+        </div>
         <button
           type="button"
           onClick={() => setCreating((v) => !v)}
-          className="flex items-center gap-[3px] text-[9.5px] font-medium cursor-pointer"
+          className="flex shrink-0 items-center gap-[3px] text-[11px] font-medium cursor-pointer hover:opacity-85"
           style={{ color: "var(--accent-text)" }}
         >
           <Plus className="h-[9px] w-[9px]" />

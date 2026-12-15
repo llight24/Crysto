@@ -193,21 +193,17 @@ export function SettingsDialog() {
     : "Vault";
 
   const renderSectionHead = (Icon: typeof Folder, label: string) => (
-    <div className="flex items-center gap-[6px]">
+    <div className="flex items-center gap-[8px]">
       <Icon
-        className="h-[11px] w-[11px] shrink-0"
-        style={{ color: "var(--text-tertiary)" }}
+        className="h-[18px] w-[18px] shrink-0"
+        style={{ color: "var(--accent)" }}
       />
       <span
-        className="text-[11px] font-semibold tracking-[0.8px] shrink-0"
-        style={{ color: "var(--text-tertiary)" }}
+        className="text-[17px] font-semibold tracking-[0.4px] shrink-0"
+        style={{ color: "var(--text-primary)" }}
       >
         {label}
       </span>
-      <span
-        className="h-[1px] flex-1"
-        style={{ backgroundColor: "var(--border-subtle)" }}
-      />
     </div>
   );
 
@@ -257,10 +253,13 @@ export function SettingsDialog() {
       onClose={handleClose}
       {...({ closedby: "any" } as Record<string, string>)}
     >
-      {/* Header (56px, exact Crysto.pen spec) */}
+      {/* Header (64px, bg-panel, exact Crysto 2.0 spec) */}
       <div
-        className="flex h-[56px] shrink-0 items-center justify-between border-b px-[20px] select-none"
-        style={{ borderColor: "var(--border-subtle)" }}
+        className="flex h-[64px] shrink-0 items-center justify-between border-b px-[22px] select-none"
+        style={{
+          backgroundColor: "var(--bg-panel)",
+          borderColor: "var(--border-subtle)",
+        }}
       >
         <div className="flex items-center gap-[8px]">
           <div
@@ -276,13 +275,13 @@ export function SettingsDialog() {
           <div className="flex flex-col gap-[1px]">
             <h1
               id="settings-dialog-title"
-              className="m-0 text-[14px] font-semibold leading-tight"
+              className="m-0 text-[16px] font-semibold leading-tight"
               style={{ color: "var(--text-primary)" }}
             >
               设置
             </h1>
             <span
-              className="text-[10px]"
+              className="text-[11px]"
               style={{ color: "var(--text-tertiary)" }}
             >
               本地优先 · 数据只存在你的磁盘
@@ -294,7 +293,7 @@ export function SettingsDialog() {
           type="button"
           onClick={handleClose}
           aria-label="关闭设置窗口"
-          className="flex h-[26px] w-[26px] items-center justify-center rounded-[6px] border cursor-pointer"
+          className="flex h-[32px] w-[32px] items-center justify-center rounded-full border cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
           style={{
             backgroundColor: "var(--bg-surface)",
             borderColor: "var(--border-subtle)",
@@ -305,18 +304,21 @@ export function SettingsDialog() {
         </button>
       </div>
 
-      {/* Body: 196px Left Nav + Fixed-height scrollable Right Content */}
-      <div className="flex flex-1 min-h-0 overflow-hidden">
-        {/* Left Navigation Rail (196px, bg-app) */}
+      {/* Body: 210px Left Nav (bg-rail) + Scrollable Right Content (bg-app, exact Crysto 2.0 spec) */}
+      <div
+        className="flex flex-1 min-h-0 overflow-hidden"
+        style={{ backgroundColor: "var(--bg-app)" }}
+      >
+        {/* Left Navigation Rail (210px, bg-rail) */}
         <nav
           aria-label="设置分类"
-          className="flex w-[196px] shrink-0 flex-col justify-between border-r px-[10px] py-[14px] select-none"
+          className="flex w-[210px] shrink-0 flex-col justify-between border-r px-[12px] py-[18px] select-none"
           style={{
-            backgroundColor: "var(--bg-app)",
+            backgroundColor: "var(--rail)",
             borderColor: "var(--border-subtle)",
           }}
         >
-          <div className="flex flex-col gap-[8px]">
+          <div className="flex flex-col gap-[6px]">
             {navItems.map((item) => {
               const active = activeTab === item.id;
               const Icon = item.icon;
@@ -325,25 +327,25 @@ export function SettingsDialog() {
                   key={item.id}
                   type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className={`relative flex h-[38px] w-full items-center gap-[9px] rounded-[7px] border px-[12px] text-left text-[13px] cursor-pointer transition-colors ${
-                    active ? "font-medium" : "font-normal"
+                  className={`relative flex h-[40px] w-full items-center gap-[10px] rounded-[11px] px-[14px] text-left text-[13px] cursor-pointer transition-colors hover:bg-[var(--bg-hover)] ${
+                    active ? "font-semibold" : "font-normal"
                   }`}
                   style={{
                     backgroundColor: active ? "var(--bg-surface)" : "transparent",
-                    borderColor: active ? "var(--border-subtle)" : "transparent",
+                    boxShadow: active ? "var(--shadow-card)" : undefined,
                     color: active
-                      ? "var(--text-primary)"
+                      ? "var(--accent-text)"
                       : "var(--text-secondary)",
                   }}
                 >
                   {active && (
                     <span
-                      className="absolute left-0 top-1/2 -translate-y-1/2 h-[16px] w-[2px] rounded-full"
+                      className="h-[12px] w-[2px] shrink-0 rounded-[1px]"
                       style={{ backgroundColor: "var(--accent)" }}
                     />
                   )}
                   <Icon
-                    className="h-[13px] w-[13px] shrink-0"
+                    className="h-[16px] w-[16px] shrink-0"
                     style={{
                       color: active
                         ? "var(--accent-text)"

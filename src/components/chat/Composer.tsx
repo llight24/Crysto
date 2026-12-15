@@ -417,10 +417,9 @@ export function Composer() {
     <div
       onDragOver={(e) => e.preventDefault()}
       onDrop={handleDrop}
-      className="flex flex-col gap-[6px] border-t px-[12px] py-[10px] shrink-0"
+      className="flex flex-col gap-[6px] px-[18px] pt-[10px] pb-[12px] shrink-0"
       style={{
-        backgroundColor: "var(--bg-panel)",
-        borderColor: "var(--border-subtle)",
+        backgroundColor: "var(--bg-app)",
       }}
     >
       {/* Error / Notice strip */}
@@ -442,12 +441,13 @@ export function Composer() {
         </div>
       )}
 
-      {/* Composer Card (exact Crysto.pen: bg-input, border-default, r=10, p=8px 9px, gap=8px) */}
+      {/* Composer Card (exact Crysto 2.0: bg-surface, border-strong, r=16, p=12px 14px, shadow-card) */}
       <div
-        className="flex flex-col gap-[8px] rounded-[10px] border px-[9px] py-[8px]"
+        className="flex flex-col gap-[8px] rounded-[16px] border px-[14px] py-[12px]"
         style={{
-          backgroundColor: "var(--bg-input)",
-          borderColor: "var(--border-default)",
+          backgroundColor: "var(--bg-surface)",
+          borderColor: "var(--border-strong)",
+          boxShadow: "var(--shadow-card)",
         }}
       >
         {/* Image Preview Row (72x48 cards with 15x15 top-right circular remove badge) */}
@@ -512,13 +512,14 @@ export function Composer() {
         />
 
         {/* Composer Toolbar (exact Crysto.pen: Left = Permission Pill only; Right = Model + Capability + Send) */}
-        <div className="flex items-center justify-between gap-2 whitespace-nowrap">
+        <div className="@container flex items-center justify-between gap-[6px] min-w-0 whitespace-nowrap">
           {/* Left: Permission Pill + Drop-up Menu */}
-          <div ref={permMenuRef} className="relative">
+          <div ref={permMenuRef} className="relative shrink-0">
             <button
               type="button"
               onClick={() => setPermMenuOpen((v) => !v)}
-              className="flex h-[22px] items-center gap-[5px] rounded-[6px] border px-[7px] text-[10.5px] cursor-pointer transition-colors"
+              title={`${currentPerm.label}：${currentPerm.desc}`}
+              className="flex h-[22px] items-center gap-[5px] rounded-[6px] border px-[6px] @[280px]:px-[7px] text-[10.5px] cursor-pointer transition-colors"
               style={{
                 backgroundColor: "var(--bg-surface)",
                 borderColor: "var(--border-subtle)",
@@ -529,18 +530,18 @@ export function Composer() {
               }}
             >
               {writePermission === "full" ? (
-                <ShieldOff className="h-[11px] w-[11px]" />
+                <ShieldOff className="h-[11px] w-[11px] shrink-0" />
               ) : writePermission === "auto" ? (
-                <ShieldCheck className="h-[11px] w-[11px]" />
+                <ShieldCheck className="h-[11px] w-[11px] shrink-0" />
               ) : (
                 <Shield
-                  className="h-[11px] w-[11px]"
+                  className="h-[11px] w-[11px] shrink-0"
                   style={{ color: "var(--text-tertiary)" }}
                 />
               )}
-              <span>{currentPerm.label}</span>
+              <span className="hidden @[280px]:inline">{currentPerm.label}</span>
               <ChevronUp
-                className="h-[10px] w-[10px]"
+                className="hidden @[280px]:block h-[10px] w-[10px] shrink-0"
                 style={{ color: "var(--text-tertiary)" }}
               />
             </button>
@@ -642,7 +643,7 @@ export function Composer() {
           </div>
 
           {/* Right: Model Switcher + Capability Capsule + Send Button */}
-          <div className="flex items-center gap-[6px]">
+          <div className="flex flex-1 min-w-0 items-center justify-end gap-[5px]">
             {models.length > 0 ? (
               <ModelSelectorMenu
                 open={modelMenuOpen}
@@ -651,7 +652,8 @@ export function Composer() {
                   <button
                     type="button"
                     onClick={() => setModelMenuOpen((v) => !v)}
-                    className="flex h-[22px] items-center gap-[5px] rounded-[6px] border px-[7px] cursor-pointer transition-colors"
+                    title={activeModel?.name || "选择模型"}
+                    className="flex h-[22px] min-w-[68px] max-w-full items-center gap-[5px] rounded-[6px] border px-[7px] cursor-pointer transition-colors"
                     style={{
                       backgroundColor: "var(--bg-surface)",
                       borderColor: modelMenuOpen
@@ -663,12 +665,12 @@ export function Composer() {
                       className="h-[6px] w-[6px] rounded-full shrink-0"
                       style={{
                         backgroundColor: supportsVision
-                          ? "var(--add)"
-                          : "var(--warn)",
+                          ? "var(--mark-add)"
+                          : "var(--mark-warn)",
                       }}
                     />
                     <span
-                      className="max-w-[110px] truncate text-[10.5px] font-medium"
+                      className="min-w-0 max-w-[110px] truncate text-[10.5px] font-medium"
                       style={{ color: "var(--text-secondary)" }}
                     >
                       {activeModel?.name || "选择模型"}
@@ -686,7 +688,7 @@ export function Composer() {
               <button
                 type="button"
                 onClick={() => setSettingsDialogOpen(true)}
-                className="flex h-[22px] items-center gap-1 rounded-[6px] border px-[7px] text-[10.5px] cursor-pointer"
+                className="flex h-[22px] shrink-0 items-center gap-1 rounded-[6px] border px-[7px] text-[10.5px] cursor-pointer"
                 style={{
                   backgroundColor: "var(--bg-surface)",
                   borderColor: "var(--border-subtle)",
@@ -699,7 +701,7 @@ export function Composer() {
 
             {activeModel && (
               <span
-                className="flex h-[22px] items-center gap-[4px] rounded-full border px-[6px] text-[10px]"
+                className="flex h-[22px] shrink-0 items-center gap-[4px] rounded-full border px-[6px] text-[10px]"
                 style={{
                   borderColor: supportsVision
                     ? "var(--add-line)"
@@ -717,13 +719,13 @@ export function Composer() {
               >
                 {supportsVision ? (
                   <>
-                    <Eye className="h-[9px] w-[9px]" />
-                    <span>视觉</span>
+                    <Eye className="h-[9px] w-[9px] shrink-0" />
+                    <span className="hidden @[340px]:inline">视觉</span>
                   </>
                 ) : (
                   <>
-                    <EyeOff className="h-[9px] w-[9px]" />
-                    <span>仅文本</span>
+                    <EyeOff className="h-[9px] w-[9px] shrink-0" />
+                    <span className="hidden @[340px]:inline">仅文本</span>
                   </>
                 )}
               </span>
@@ -733,10 +735,10 @@ export function Composer() {
               <button
                 type="button"
                 onClick={cancelSend}
-                className="flex items-center gap-[5px] rounded-[6px] px-[9px] py-[5px] text-[11px] font-semibold text-white cursor-pointer"
+                className="flex shrink-0 items-center gap-[5px] rounded-[9px] px-[9px] py-[5px] text-[11px] font-semibold text-white cursor-pointer"
                 style={{ backgroundColor: "var(--del)" }}
               >
-                <Square className="h-[10px] w-[10px]" />
+                <Square className="h-[10px] w-[10px] shrink-0" />
                 <span>停止</span>
               </button>
             ) : (
@@ -745,16 +747,18 @@ export function Composer() {
                 onClick={handleSend}
                 disabled={!canSend}
                 title="Enter 发送 · Shift+Enter 换行"
-                className="flex items-center gap-[5px] rounded-[6px] border px-[9px] py-[5px] text-[11px] font-semibold text-white cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                className="flex shrink-0 items-center gap-[5px] rounded-[9px] border px-[9px] py-[5px] text-[11px] font-semibold text-white cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 style={{
                   backgroundColor: "var(--accent)",
-                  borderColor: "#5B9AF740",
+                  borderColor: "#5794FF40",
                 }}
               >
-                <ArrowUp className="h-[11px] w-[11px]" />
-                <span>确认发送</span>
+                <ArrowUp className="h-[11px] w-[11px] shrink-0" />
+                <span>
+                  <span className="hidden @[240px]:inline">确认</span>发送
+                </span>
                 <span
-                  className="rounded-[3px] px-[3px] font-mono text-[8.5px] font-normal leading-[1.4]"
+                  className="hidden @[360px]:inline rounded-[3px] px-[3px] font-mono text-[8.5px] font-normal leading-[1.4]"
                   style={{
                     backgroundColor: "rgba(255, 255, 255, 0.12)",
                     color: "rgba(255, 255, 255, 0.8)",
