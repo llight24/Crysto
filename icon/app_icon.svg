@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="_图层_2" data-name="图层 2" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 2000 2000">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: #192636;
+      }
+
+      .cls-2 {
+        fill: url(#_未命名的渐变_5);
+      }
+
+      .cls-3 {
+        fill: #304461;
+      }
+
+      .cls-4 {
+        fill: #fff;
+      }
+
+      .cls-5 {
+        fill: #101e31;
+      }
+
+      .cls-6 {
+        fill: url(#_未命名的渐变_6);
+      }
+
+      .cls-7 {
+        fill: #152333;
+      }
+
+      .cls-8 {
+        fill: #172435;
+      }
+
+      .cls-9 {
+        fill: url(#_未命名的渐变_3);
+      }
+
+      .cls-10 {
+        fill: #142333;
+      }
+
+      .cls-11 {
+        fill: #0764fc;
+      }
+
+      .cls-12 {
+        fill: url(#_未命名的渐变_4);
+      }
+
+      .cls-13 {
+        fill: url(#_未命名的渐变_2);
+      }
+    </style>
+    <linearGradient id="_未命名的渐变_6" data-name="未命名的渐变 6" x1="428.78" y1="1338.65" x2="428.78" y2="770.94" gradientTransform="translate(0 2000.11) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#405e95"/>
+      <stop offset=".45" stop-color="#2f4467"/>
+      <stop offset=".8" stop-color="#202d40"/>
+      <stop offset="1" stop-color="#1a2737"/>
+    </linearGradient>
+    <linearGradient id="_未命名的渐变_2" data-name="未命名的渐变 2" x1="668.51" y1="842.2" x2="757.05" y2="295.32" gradientTransform="translate(0 2000.11) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1d2a3d"/>
+      <stop offset="1" stop-color="#496db1"/>
+    </linearGradient>
+    <linearGradient id="_未命名的渐变_3" data-name="未命名的渐变 3" x1="879.01" y1="1329.4" x2="925.88" y2="951.79" gradientTransform="translate(0 2000.11) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4869aa"/>
+      <stop offset=".55" stop-color="#33496f"/>
+      <stop offset="1" stop-color="#1b2739"/>
+    </linearGradient>
+    <linearGradient id="_未命名的渐变_4" data-name="未命名的渐变 4" x1="829.67" y1="1402.85" x2="1324.46" y2="874.21" gradientTransform="translate(0 2000.11) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4a71b9"/>
+      <stop offset=".45" stop-color="#2b4166"/>
+      <stop offset=".75" stop-color="#1b293c"/>
+      <stop offset="1" stop-color="#172434"/>
+    </linearGradient>
+    <linearGradient id="_未命名的渐变_5" data-name="未命名的渐变 5" x1="1421.88" y1="640.38" x2="1309.91" y2="291.42" gradientTransform="translate(0 2000.11) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1a273a"/>
+      <stop offset="1" stop-color="#466aab"/>
+    </linearGradient>
+  </defs>
+  <g id="_图层_1-2" data-name="图层 1">
+    <g>
+      <path class="cls-4" d="M445.31,0h1109.38c245.94,0,445.31,199.37,445.31,445.31h0v1151.04c0,222.93-180.72,403.65-403.65,403.65H403.65C180.72,2000,0,1819.28,0,1596.35h0V445.31C0,199.37,199.37,0,445.31,0Z"/>
+      <g id="crystal-top">
+        <path class="cls-11" d="M354.69,636.46l310.41-352.87-138.02,400.52L354.69,636.46Z"/>
+        <path class="cls-11" d="M527.08,684.11l135.16,38.03-163.8,359.63L527.08,684.11Z"/>
+        <path class="cls-10" d="M687.5,270.31l251.82,312.24v86.72l-111.19,80.73-231.78-100.26L687.5,270.31Z"/>
+        <path class="cls-11" d="M687.5,270.31l140.62,479.69-231.77-100.26L687.5,270.31Z"/>
+      </g>
+      <g id="crystal-left">
+        <path class="cls-6" d="M351.3,660.16l154.95,70.05-41.93,292.19-113.02,301.04V660.16Z"/>
+        <path class="cls-11" d="M351.3,660.16l154.95,70.05-41.93,292.19L351.3,660.16Z"/>
+      </g>
+      <g id="crystal-body">
+        <path class="cls-13" d="M494.79,1090.1l333.33-340.1,111.2-82.55v203.12l-111.46,479.95,111.46-239.06v388.54l-230.47,232.29-356.51-364.06L494.79,1090.1Z"/>
+        <path class="cls-9" d="M828.12,750l111.2-82.55v203.12l-43.75,186.98L828.12,750Z"/>
+        <path class="cls-1" d="M827.86,1350.52l111.46-239.06v388.54l-230.47,232.29L827.86,1350.52Z"/>
+        <path class="cls-5" d="M352.34,1368.23l206.51-46.88,150,410.94L352.34,1368.23Z"/>
+        <path class="cls-1" d="M352.34,1368.23l206.51-46.88-113.54,142.19L352.34,1368.23Z"/>
+        <path class="cls-3" d="M352.34,1368.23l142.45-278.13,64.06,231.25L352.34,1368.23Z"/>
+        <path class="cls-11" d="M494.79,1090.1l333.33-340.1,67.45,307.55-336.72,263.8L494.79,1090.1Z"/>
+      </g>
+      <g id="chevrons">
+        <path class="cls-12" d="M1000,370.05l725.78,630.21-36.98,27.6-173.17,110.16-455.73,259.64,487.24-397.4-547.14-471.09V370.05Z"/>
+        <path class="cls-7" d="M1000,637.5l419.79,362.76-419.79,341.15v-149.74l239.58-191.41-239.58-205.21V637.5Z"/>
+        <path class="cls-7" d="M1000,1446.87l128.13,57.04-128.13,104.16V1446.87Z"/>
+      </g>
+      <g id="paper-plane">
+        <path class="cls-8" d="M1235.16,1473.44l431.51-408.34-261.46,478.39-170.05,160.16V1473.44Z"/>
+        <path class="cls-11" d="M1059.9,1397.66l628.9-369.8-148.18,573.96-239.32-102.08-66.14-26.3L1059.9,1397.66Z"/>
+        <path class="cls-2" d="M1235.16,1473.44l431.51-408.34-365.37,434.64-66.14,203.91V1473.44Z"/>
+      </g>
+    </g>
+  </g>
+</svg>

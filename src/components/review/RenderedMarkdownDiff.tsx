@@ -813,7 +813,10 @@ export function RenderedMarkdownDiff({
     const target = containerRef.current.querySelector<HTMLElement>(
       `[data-hunk="${activeHunk}"]`
     );
-    target?.scrollIntoView({ behavior: "smooth", block: "center" });
+    target?.scrollIntoView({
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      block: "center",
+    });
   }, [activeHunk, sideBySide, mode]);
 
   if (ops.length === 0) {

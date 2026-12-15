@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   ArrowUp,
-  Check,
   ChevronDown,
   ChevronUp,
   Eye,
@@ -14,39 +13,16 @@ import {
   X,
 } from "lucide-react";
 import type { ComposerAttachment } from "../../types/chat";
-import type { WritePermissionMode } from "../../types/model";
 import { tauriApi } from "../../services/tauriApi";
 import { useChatStore } from "../../store/useChatStore";
 import { useSettingsStore } from "../../store/useSettingsStore";
 import { ModelSelectorMenu } from "./ModelSelectorMenu";
+import {
+  PERMISSION_OPTIONS,
+  WritePermissionMenu,
+} from "./WritePermissionMenu";
 
 const SINGLE_URL_REGEX = /^https?:\/\/[^\s<>()]+$/i;
-
-const PERMISSION_OPTIONS: Array<{
-  mode: WritePermissionMode;
-  label: string;
-  desc: string;
-  hint: string;
-}> = [
-  {
-    mode: "ask",
-    label: "请求审阅",
-    desc: "每次写入前都逐项确认",
-    hint: "请求审阅：每处变更都需你确认后才会写入本地文件",
-  },
-  {
-    mode: "auto",
-    label: "自动审阅",
-    desc: "安全动作自动接受，其余询问",
-    hint: "自动审阅：新建笔记自动写入，修改与删除仍需你确认",
-  },
-  {
-    mode: "full",
-    label: "完全访问",
-    desc: "不再询问，直接修改磁盘文件",
-    hint: "完全访问：不再询问，AI 将直接修改本地磁盘文件",
-  },
-];
 
 // Inline Lucide-style SVG strings for contentEditable inline reference chips
 const INLINE_SVG = {
@@ -94,7 +70,6 @@ export function Composer() {
   const {
     models,
     writePermission,
-    setWritePermission,
     setSettingsDialogOpen,
     getActiveModel,
   } = useSettingsStore();
@@ -110,22 +85,7 @@ export function Composer() {
   const [modelMenuOpen, setModelMenuOpen] = useState(false);
 
   const editorRef = useRef<HTMLDivElement>(null);
-  const permMenuRef = useRef<HTMLDivElement>(null);
   const screenshotCounterRef = useRef(0);
-
-  useEffect(() => {
-    if (!permMenuOpen) return;
-    const onDown = (e: MouseEvent) => {
-      if (
-        permMenuRef.current &&
-        !permMenuRef.current.contains(e.target as Node)
-      ) {
-        setPermMenuOpen(false);
-      }
-    };
-    window.addEventListener("mousedown", onDown);
-    return () => window.removeEventListener("mousedown", onDown);
-  }, [permMenuOpen]);
 
   const imageAttachments = useMemo(
     () =>
@@ -417,10 +377,7 @@ export function Composer() {
     <div
       onDragOver={(e) => e.preventDefault()}
       onDrop={handleDrop}
-      className="flex flex-col gap-[6px] px-[18px] pt-[10px] pb-[12px] shrink-0"
-      style={{
-        backgroundColor: "var(--bg-app)",
-      }}
+      className="flex flex-col gap-[6px] px-[16px] pt-[6px] pb-[14px] shrink-0"
     >
       {/* Error / Notice strip */}
       {(errorText || localNotice || blockedByVision) && (
@@ -441,13 +398,13 @@ export function Composer() {
         </div>
       )}
 
-      {/* Composer Card (exact Crysto 2.0: bg-surface, border-strong, r=16, p=12px 14px, shadow-card) */}
+      {/* Floating Bottom Prompt Composer Card (Stitch v2.0: rounded-xl shadow-composer focus-within:border-primary) */}
       <div
-        className="flex flex-col gap-[8px] rounded-[16px] border px-[14px] py-[12px]"
+        className="flex flex-col gap-[10px] rounded-[18px] border px-[16px] py-[13px] transition-colors focus-within:border-[var(--accent)]"
         style={{
-          backgroundColor: "var(--bg-surface)",
-          borderColor: "var(--border-strong)",
-          boxShadow: "var(--shadow-card)",
+          backgroundColor: "var(--bg-elevated)",
+          borderColor: "var(--border-default)",
+          boxShadow: "var(--shadow-composer)",
         }}
       >
         {/* Image Preview Row (72x48 cards with 15x15 top-right circular remove badge) */}
@@ -514,133 +471,54 @@ export function Composer() {
         {/* Composer Toolbar (exact Crysto.pen: Left = Permission Pill only; Right = Model + Capability + Send) */}
         <div className="@container flex items-center justify-between gap-[6px] min-w-0 whitespace-nowrap">
           {/* Left: Permission Pill + Drop-up Menu */}
-          <div ref={permMenuRef} className="relative shrink-0">
-            <button
-              type="button"
-              onClick={() => setPermMenuOpen((v) => !v)}
-              title={`${currentPerm.label}：${currentPerm.desc}`}
-              className="flex h-[22px] items-center gap-[5px] rounded-[6px] border px-[6px] @[280px]:px-[7px] text-[10.5px] cursor-pointer transition-colors"
-              style={{
-                backgroundColor: "var(--bg-surface)",
-                borderColor: "var(--border-subtle)",
-                color:
-                  writePermission === "full"
-                    ? "var(--del)"
-                    : "var(--text-secondary)",
-              }}
-            >
-              {writePermission === "full" ? (
-                <ShieldOff className="h-[11px] w-[11px] shrink-0" />
-              ) : writePermission === "auto" ? (
-                <ShieldCheck className="h-[11px] w-[11px] shrink-0" />
-              ) : (
-                <Shield
-                  className="h-[11px] w-[11px] shrink-0"
-                  style={{ color: "var(--text-tertiary)" }}
-                />
-              )}
-              <span className="hidden @[280px]:inline">{currentPerm.label}</span>
-              <ChevronUp
-                className="hidden @[280px]:block h-[10px] w-[10px] shrink-0"
-                style={{ color: "var(--text-tertiary)" }}
-              />
-            </button>
-
-            {permMenuOpen && (
-              <div
-                className="absolute bottom-7 left-0 z-30 flex w-[252px] flex-col gap-1 rounded-[9px] border p-1.5"
+          <WritePermissionMenu
+            open={permMenuOpen}
+            onOpenChange={setPermMenuOpen}
+            trigger={
+              <button
+                type="button"
+                onClick={() => setPermMenuOpen((v) => !v)}
+                title={`${currentPerm.label}：${currentPerm.desc}`}
+                className="flex h-[26px] items-center gap-[5px] rounded-full border px-[10px] text-[11px] font-medium cursor-pointer transition-colors"
                 style={{
-                  backgroundColor: "var(--bg-panel)",
-                  borderColor: "var(--border-default)",
-                  boxShadow: "var(--shadow-popover)",
+                  backgroundColor:
+                    writePermission === "full"
+                      ? "var(--del-bg)"
+                      : "var(--mod-bg)",
+                  borderColor:
+                    writePermission === "full"
+                      ? "var(--del-line)"
+                      : permMenuOpen
+                        ? "var(--accent-line)"
+                        : "transparent",
+                  color:
+                    writePermission === "full"
+                      ? "var(--del-text)"
+                      : "var(--accent-text)",
                 }}
               >
-                <div
-                  className="px-2 py-1 text-[10px] font-medium"
+                {writePermission === "full" ? (
+                  <ShieldOff className="h-[11px] w-[11px] shrink-0" />
+                ) : writePermission === "auto" ? (
+                  <ShieldCheck className="h-[11px] w-[11px] shrink-0" />
+                ) : (
+                  <Shield
+                    className="h-[11px] w-[11px] shrink-0"
+                    style={{ color: "var(--text-tertiary)" }}
+                  />
+                )}
+                <span className="hidden @[280px]:inline">
+                  {currentPerm.label}
+                </span>
+                <ChevronUp
+                  className={`hidden @[280px]:block h-[10px] w-[10px] shrink-0 transition-transform ${
+                    permMenuOpen ? "rotate-180" : ""
+                  }`}
                   style={{ color: "var(--text-tertiary)" }}
-                >
-                  写入权限
-                </div>
-                {PERMISSION_OPTIONS.map((opt) => {
-                  const active = opt.mode === writePermission;
-                  const isDanger = opt.mode === "full";
-                  return (
-                    <button
-                      key={opt.mode}
-                      type="button"
-                      onClick={() => {
-                        setWritePermission(opt.mode);
-                        setPermMenuOpen(false);
-                      }}
-                      className="flex items-start gap-2 rounded-[6px] px-2 py-1.5 text-left cursor-pointer transition-colors"
-                      style={{
-                        backgroundColor: active
-                          ? "var(--bg-surface)"
-                          : "transparent",
-                      }}
-                    >
-                      <div className="mt-0.5 shrink-0">
-                        {opt.mode === "full" ? (
-                          <ShieldOff
-                            className="h-3 w-3"
-                            style={{ color: "var(--del)" }}
-                          />
-                        ) : opt.mode === "auto" ? (
-                          <ShieldCheck
-                            className="h-3 w-3"
-                            style={{
-                              color: active
-                                ? "var(--accent-text)"
-                                : "var(--text-tertiary)",
-                            }}
-                          />
-                        ) : (
-                          <Shield
-                            className="h-3 w-3"
-                            style={{
-                              color: active
-                                ? "var(--accent-text)"
-                                : "var(--text-tertiary)",
-                            }}
-                          />
-                        )}
-                      </div>
-                      <div className="flex flex-1 flex-col min-w-0">
-                        <span
-                          className="text-[11.5px] font-medium"
-                          style={{
-                            color: isDanger
-                              ? "var(--del)"
-                              : active
-                                ? "var(--text-primary)"
-                                : "var(--text-secondary)",
-                          }}
-                        >
-                          {opt.label}
-                        </span>
-                        <span
-                          className="text-[10px]"
-                          style={{
-                            color: isDanger
-                              ? "#A9605F"
-                              : "var(--text-tertiary)",
-                          }}
-                        >
-                          {opt.desc}
-                        </span>
-                      </div>
-                      {active && (
-                        <Check
-                          className="mt-0.5 h-[11px] w-[11px] shrink-0"
-                          style={{ color: "var(--accent-text)" }}
-                        />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+                />
+              </button>
+            }
+          />
 
           {/* Right: Model Switcher + Capability Capsule + Send Button */}
           <div className="flex flex-1 min-w-0 items-center justify-end gap-[5px]">
@@ -747,21 +625,19 @@ export function Composer() {
                 onClick={handleSend}
                 disabled={!canSend}
                 title="Enter 发送 · Shift+Enter 换行"
-                className="flex shrink-0 items-center gap-[5px] rounded-[9px] border px-[9px] py-[5px] text-[11px] font-semibold text-white cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                className="flex h-[28px] shrink-0 items-center gap-[5px] rounded-[10px] px-[12px] text-[12px] font-medium text-white cursor-pointer transition-opacity hover:opacity-92 disabled:opacity-40 disabled:cursor-not-allowed"
                 style={{
                   backgroundColor: "var(--accent)",
-                  borderColor: "#5794FF40",
+                  boxShadow: "var(--shadow-island)",
                 }}
               >
-                <ArrowUp className="h-[11px] w-[11px] shrink-0" />
-                <span>
-                  <span className="hidden @[240px]:inline">确认</span>发送
-                </span>
+                <ArrowUp className="h-[12px] w-[12px] shrink-0" />
+                <span>发送</span>
                 <span
-                  className="hidden @[360px]:inline rounded-[3px] px-[3px] font-mono text-[8.5px] font-normal leading-[1.4]"
+                  className="hidden @[340px]:inline rounded-[4px] px-[4px] font-mono text-[10px] font-normal leading-[1.4]"
                   style={{
-                    backgroundColor: "rgba(255, 255, 255, 0.12)",
-                    color: "rgba(255, 255, 255, 0.8)",
+                    backgroundColor: "rgba(255, 255, 255, 0.16)",
+                    color: "rgba(255, 255, 255, 0.9)",
                   }}
                 >
                   ⏎
@@ -770,21 +646,6 @@ export function Composer() {
             )}
           </div>
         </div>
-      </div>
-
-      {/* Composer Hint (exact Crysto.pen: 9px shield + 9.5px text-tertiary) */}
-      <div
-        className="flex items-center gap-[5px] px-[2px] text-[9.5px]"
-        style={{ color: "var(--text-tertiary)" }}
-      >
-        {writePermission === "full" ? (
-          <ShieldOff className="h-[9px] w-[9px] shrink-0" style={{ color: "var(--del)" }} />
-        ) : writePermission === "auto" ? (
-          <ShieldCheck className="h-[9px] w-[9px] shrink-0" />
-        ) : (
-          <Shield className="h-[9px] w-[9px] shrink-0" />
-        )}
-        <span>{currentPerm.hint}</span>
       </div>
     </div>
   );

@@ -65,6 +65,12 @@ export const tauriApi = {
     commitMessage?: string;
     autoCommit?: boolean;
   }) => invoke<string>("apply_note_change", params),
+  moveNote: (params: {
+    vaultPath: string;
+    fromRelPath: string;
+    toRelPath: string;
+    autoCommit?: boolean;
+  }) => invoke<string>("move_note", params),
 
   // Web Scraper
   fetchUrlAsMarkdown: (url: string) =>
@@ -109,4 +115,7 @@ export const tauriApi = {
     invoke<string>("git_restore_file", { vaultPath, commitHash, relPath }),
   gitRestoreVault: (vaultPath: string, commitHash: string) =>
     invoke<string>("git_restore_vault", { vaultPath, commitHash }),
+
+  // System Fonts
+  listSystemFonts: () => invoke<string[]>("list_system_fonts"),
 };

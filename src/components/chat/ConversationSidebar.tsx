@@ -1,19 +1,9 @@
-import { useMemo, useState } from "react";
-import {
-  ChevronDown,
-  Folder,
-  History,
-  Layers,
-  MessageSquare,
-  Plus,
-  Trash2,
-} from "lucide-react";
+import { useMemo } from "react";
+import { Plus, Trash2 } from "lucide-react";
 import { useChatStore } from "../../store/useChatStore";
 import { useVaultStore } from "../../store/useVaultStore";
-import { useSettingsStore } from "../../store/useSettingsStore";
 import type { FileNode } from "../../types/vault";
 import { ScrollArea } from "../ui/ScrollArea";
-import { VaultMenu } from "./VaultMenu";
 
 function countMarkdownFiles(nodes: FileNode[]): number {
   let count = 0;
@@ -27,13 +17,7 @@ function countMarkdownFiles(nodes: FileNode[]): number {
   return count;
 }
 
-export function ConversationSidebar({
-  width = 216,
-  floating = false,
-}: {
-  width?: number;
-  floating?: boolean;
-}) {
+export function ConversationSidebar() {
   const {
     conversations,
     activeConversationId,
@@ -41,10 +25,7 @@ export function ConversationSidebar({
     selectConversation,
     deleteConversation,
   } = useChatStore();
-  const { fileTree, gitStatus, gitCommits, setActiveRightMode } =
-    useVaultStore();
-  const { settings, savedVaults } = useSettingsStore();
-  const [vaultMenuOpen, setVaultMenuOpen] = useState(false);
+  const { fileTree, pendingChanges, gitCommits } = useVaultStore();
 
   const noteCount = useMemo(() => countMarkdownFiles(fileTree), [fileTree]);
 
@@ -62,228 +43,156 @@ export function ConversationSidebar({
     return { todayConvs: today, earlierConvs: earlier };
   }, [conversations]);
 
-  const activeVaultEntry = savedVaults.find(
-    (v) => v.path === settings.vaultPath
-  );
-  const vaultDisplayName = activeVaultEntry?.name
-    ? activeVaultEntry.name
-    : settings.vaultPath
-      ? settings.vaultPath.split(/[\\/]/).filter(Boolean).pop() ||
-        settings.vaultPath
-      : "选择本地笔记库…";
-
   const renderGroup = (label: string, list: typeof conversations) => {
     if (list.length === 0) return null;
     return (
-      <div className="flex flex-col gap-[3px]">
-        <div className="flex h-[26px] items-center justify-between px-[8px]">
+      <div className="flex flex-col gap-[10px]">
+        <div className="flex items-center justify-between px-[10px]">
           <span
-            className="text-[11px] font-semibold tracking-[0.4px]"
-            style={{ color: "var(--text-tertiary)" }}
+            className="text-[11px] leading-[16px]"
+            style={{ color: "var(--text-secondary)" }}
           >
             {label}
           </span>
           <span
-            className="rounded-[6px] px-[5px] py-[1px] font-mono text-[11px]"
-            style={{
-              backgroundColor: "var(--bg-surface)",
-              color: "var(--text-tertiary)",
-            }}
+            className="font-mono text-[11px] leading-[16px] font-medium tabular-nums"
+            style={{ color: "var(--text-tertiary)" }}
           >
             {list.length}
           </span>
         </div>
 
-        {list.map((conv) => {
-          const isActive = conv.id === activeConversationId;
-          return (
-            <div
-              key={conv.id}
-              onClick={() => selectConversation(conv.id)}
-              className="group flex h-[38px] items-center justify-between gap-[7px] rounded-[10px] border px-[9px] text-[13px] cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
-              style={{
-                backgroundColor: isActive
-                  ? floating
-                    ? "var(--accent-soft)"
-                    : "var(--bg-surface)"
-                  : "transparent",
-                borderColor: isActive
-                  ? floating
-                    ? "var(--accent-line)"
-                    : "transparent"
-                  : "transparent",
-                boxShadow: isActive ? "var(--shadow-card)" : undefined,
-                color: isActive ? "var(--text-primary)" : "var(--text-secondary)",
-              }}
-            >
-              <div className="flex items-center gap-[7px] min-w-0">
-                {isActive && (
-                  <span
-                    className="h-[12px] w-[2px] shrink-0 rounded-[1px]"
-                    style={{ backgroundColor: "var(--accent)" }}
-                  />
-                )}
-                <MessageSquare
-                  className="h-[11px] w-[11px] shrink-0"
-                  style={{
-                    color: isActive
-                      ? "var(--accent-text)"
-                      : "var(--text-tertiary)",
-                  }}
-                />
-                <span
-                  className={`truncate ${isActive ? "font-medium" : "font-normal"}`}
-                >
+        <div className="flex flex-col" style={{ gap: "var(--tree-item-gap)" }}>
+          {list.map((conv) => {
+            const isActive = conv.id === activeConversationId;
+            return (
+              <div
+                key={conv.id}
+                onClick={() => selectConversation(conv.id)}
+                className="group relative flex items-center justify-between gap-[10px] border cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
+                style={{
+                  padding: isActive
+                    ? "var(--row-py) 14px"
+                    : "var(--row-py) 10px",
+                  borderRadius: isActive ? "14px" : "10px",
+                  backgroundColor: isActive ? "var(--bg-panel)" : "transparent",
+                  borderColor: isActive
+                    ? "var(--border-default)"
+                    : "transparent",
+                  boxShadow: isActive ? "var(--island-shadow)" : undefined,
+                  color: isActive
+                    ? "var(--text-primary)"
+                    : "var(--text-secondary)",
+                }}
+              >
+                <span className="truncate text-[13px] leading-[18px] font-medium">
                   {conv.title}
                 </span>
+                <div className="flex items-center gap-[4px] shrink-0">
+                  {isActive && pendingChanges.length > 0 && (
+                    <span
+                      className="rounded-[8px] px-[6px] font-mono text-[11px] leading-[16px] font-medium tabular-nums"
+                      style={{
+                        backgroundColor: "var(--mod-bg)",
+                        color: "var(--accent-text)",
+                      }}
+                    >
+                      {pendingChanges.length}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      deleteConversation(conv.id);
+                    }}
+                    aria-label={`删除对话 ${conv.title}`}
+                    className={`rounded-[6px] p-1 transition-colors cursor-pointer text-[var(--text-tertiary)] hover:text-[var(--del-text)] hover:bg-[var(--del-bg)] ${
+                      isActive
+                        ? "opacity-60 hover:opacity-100"
+                        : "opacity-0 group-hover:opacity-100"
+                    }`}
+                  >
+                    <Trash2 className="h-[12px] w-[12px]" />
+                  </button>
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  deleteConversation(conv.id);
-                }}
-                aria-label={`删除对话 ${conv.title}`}
-                className={`rounded-[4px] p-0.5 transition-all cursor-pointer shrink-0 text-[var(--text-tertiary)] hover:text-[var(--del)] hover:bg-[var(--del-bg)] ${
-                  isActive
-                    ? "opacity-75 hover:opacity-100"
-                    : "opacity-0 group-hover:opacity-100"
-                }`}
-              >
-                <Trash2 className="h-[11px] w-[11px]" />
-              </button>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
     );
   };
 
   return (
     <aside
-      className={`flex shrink-0 flex-col h-full overflow-hidden gap-[12px] select-none ${
-        floating
-          ? "rounded-[18px] border px-[14px] py-[16px]"
-          : "px-[12px] py-[14px]"
-      }`}
-      style={{
-        width: `${floating ? 264 : width}px`,
-        backgroundColor: floating ? "var(--bg-panel)" : "var(--rail)",
-        borderColor: floating ? "var(--border-default)" : undefined,
-        boxShadow: floating ? "var(--shadow-float-rail)" : undefined,
-      }}
+      className="crysto-island flex h-full w-full flex-col justify-between overflow-hidden select-none min-w-0"
+      style={{ padding: "var(--panel-pad)", gap: "var(--panel-gap)" }}
     >
-      {/* New Chat Button (36px, r=10, exact Crysto 2.0 spec) */}
-      <button
-        type="button"
-        onClick={() => createConversation()}
-        className="flex h-[36px] w-full shrink-0 items-center justify-center gap-[7px] rounded-[10px] border text-[12px] font-medium cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
-        style={{
-          backgroundColor: floating ? "var(--bg-surface)" : "transparent",
-          borderColor: floating
-            ? "var(--border-default)"
-            : "var(--border-strong)",
-          color: "var(--text-primary)",
-        }}
-      >
-        <Plus
-          className="h-[11px] w-[11px]"
-          style={{ color: "var(--accent-text)" }}
-        />
-        <span>新建对话</span>
-      </button>
-
-      {/* Scrollable conversation groups */}
-      <ScrollArea
-        className="flex-1"
-        viewportClassName="flex flex-col gap-[10px]"
-      >
-        {renderGroup("今天", todayConvs)}
-        {renderGroup("更早", earlierConvs)}
-      </ScrollArea>
-
-      {/* Rail Footer: Note count + Git status (exact Crysto 2.0 spec) */}
       <div
-        className="flex flex-col gap-[6px] border-t px-[8px] pt-[10px] pb-[4px]"
-        style={{ borderColor: "var(--border-subtle)" }}
+        className="flex flex-1 min-h-0 flex-col"
+        style={{ gap: "var(--panel-gap)" }}
       >
-        <div
-          className="flex h-[16px] items-center gap-[7px] pl-[3px] text-[10px]"
-          style={{ color: "var(--text-tertiary)" }}
-        >
-          <Layers className="h-[9px] w-[9px] shrink-0" />
-          <span>{noteCount} 篇笔记</span>
-        </div>
-
+        {/* Primary New Chat CTA (exact Stitch 01_workspace) */}
         <button
           type="button"
-          onClick={() => setActiveRightMode("history")}
-          className="flex h-[16px] items-center gap-[7px] pl-[3px] text-left text-[10px] cursor-pointer hover:opacity-85"
-          style={{ color: "var(--text-tertiary)" }}
-          title="查看 Git 版本历史与回档"
+          onClick={() => createConversation()}
+          className="inline-flex w-full shrink-0 items-center justify-center gap-[10px] rounded-[16px] px-[16px] py-[10px] text-[13px] leading-[18px] font-medium text-white cursor-pointer transition-opacity hover:opacity-92"
+          style={{
+            backgroundColor: "var(--accent)",
+            boxShadow: "var(--shadow-island)",
+          }}
         >
-          <History
-            className="h-[9px] w-[9px] shrink-0"
-            style={{
-              color: gitStatus?.isRepo
-                ? "var(--mark-add)"
-                : "var(--text-tertiary)",
-            }}
-          />
-          <span className="truncate">
-            {gitStatus?.isRepo
-              ? `${gitStatus.branch || "main"} · ${gitCommits.length} 个快照`
-              : "未初始化 Git 快照"}
-          </span>
+          <Plus className="h-[16px] w-[16px]" aria-hidden="true" />
+          <span>新建对话</span>
         </button>
+
+        {/* Scrollable conversation groups */}
+        <ScrollArea
+          className="flex-1 min-h-0"
+          viewportClassName="flex flex-col gap-[24px]"
+        >
+          {renderGroup("今天", todayConvs)}
+          {renderGroup("更早", earlierConvs)}
+          {conversations.length === 0 && (
+            <div
+              className="px-[10px] py-[16px] text-[12px]"
+              style={{ color: "var(--text-tertiary)" }}
+            >
+              暂无对话，点击上方按钮新建
+            </div>
+          )}
+        </ScrollArea>
       </div>
 
-      {/* Bottom: Vault Selector (38px, r=11, drop-up menu) */}
-      <VaultMenu
-        open={vaultMenuOpen}
-        onOpenChange={setVaultMenuOpen}
-        trigger={
-          <button
-            type="button"
-            onClick={() => setVaultMenuOpen((v) => !v)}
-            title={settings.vaultPath || "点击切换或添加本地 Markdown 笔记库"}
-            className="flex h-[38px] w-full shrink-0 items-center justify-between gap-[7px] rounded-[11px] border px-[10px] text-left cursor-pointer transition-colors hover:opacity-95"
-            style={{
-              backgroundColor: "var(--bg-surface)",
-              borderColor: vaultMenuOpen
-                ? "var(--accent-line)"
-                : "var(--border-default)",
-            }}
+      {/* Vault Local Status Footer (exact Stitch 01_workspace) */}
+      <div
+        className="flex shrink-0 flex-col gap-[6px] border-t pt-[16px] px-[6px]"
+        style={{ borderColor: "var(--border-subtle)" }}
+      >
+        <div className="flex items-center justify-between gap-[8px]">
+          <span
+            className="text-[11px] leading-[16px]"
+            style={{ color: "var(--text-secondary)" }}
           >
-            <div className="flex items-center gap-[7px] min-w-0">
-              <Folder
-                className="h-[11px] w-[11px] shrink-0"
-                style={{
-                  color: settings.vaultPath
-                    ? "var(--text-tertiary)"
-                    : "var(--warn-muted)",
-                }}
-              />
-              <span
-                className="truncate font-mono text-[11px] tracking-[-0.1px]"
-                style={{
-                  color: settings.vaultPath
-                    ? "var(--text-secondary)"
-                    : "var(--warn-muted)",
-                }}
-              >
-                {vaultDisplayName}
-              </span>
-            </div>
-            <ChevronDown
-              className={`h-[10px] w-[10px] shrink-0 transition-transform ${
-                vaultMenuOpen ? "rotate-180" : ""
-              }`}
-              style={{ color: "var(--text-tertiary)" }}
-            />
-          </button>
-        }
-      />
+            本地优先 · 磁盘存储
+          </span>
+          <span
+            className="font-mono text-[11px] leading-[16px] font-medium tabular-nums"
+            style={{ color: "var(--text-tertiary)" }}
+          >
+            {noteCount.toLocaleString()} 篇
+          </span>
+        </div>
+        <span
+          className="text-[11px] leading-[16px]"
+          style={{ color: "var(--text-tertiary)" }}
+        >
+          {gitCommits[0]
+            ? `已自动存档 · ${gitCommits[0].shortHash}`
+            : "本地 Git 快照就绪"}
+        </span>
+      </div>
     </aside>
   );
 }

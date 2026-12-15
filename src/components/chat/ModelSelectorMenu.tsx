@@ -41,8 +41,8 @@ interface ModelSelectorMenuProps {
 }
 
 const VIEWPORT_PAD = 8;
-const OFFSET_GAP = 5;
-const SUBMENU_WIDTH = 178;
+const OFFSET_GAP = 6;
+const SUBMENU_WIDTH = 192;
 
 const THINKING_LEVELS: Array<{
   id: ReasoningEffort;
@@ -349,24 +349,25 @@ export function ModelSelectorMenu({
           selectProviderModel(entry.configId, entry.modelId);
           onOpenChange(false);
         }}
-        className="group flex min-h-[30px] w-full items-center gap-[6px] rounded-[6px] px-[8px] py-[4px] text-left cursor-pointer transition-colors"
+        className="group flex min-h-[34px] w-full items-center gap-[8px] rounded-[10px] px-[10px] py-[6px] text-left cursor-pointer transition-colors"
         style={{
           backgroundColor: isActive
             ? "var(--bg-surface)"
             : isHovered
               ? "var(--bg-hover)"
               : "transparent",
+          boxShadow: isActive ? "var(--shadow-island)" : undefined,
         }}
       >
         <Sparkles
-          className="h-[12px] w-[12px] shrink-0"
+          className="h-[14px] w-[14px] shrink-0"
           style={{
-            color: isActive ? "var(--accent-text)" : "var(--text-tertiary)",
+            color: isActive ? "var(--accent)" : "var(--text-tertiary)",
           }}
         />
 
         <span
-          className="flex-1 truncate text-[11.5px] font-medium"
+          className="flex-1 truncate text-[12.5px] leading-[18px] font-medium"
           style={{
             color: isActive ? "var(--text-primary)" : "var(--text-secondary)",
           }}
@@ -377,9 +378,9 @@ export function ModelSelectorMenu({
 
         {effort !== "none" && effortInfo?.short && (
           <span
-            className="shrink-0 rounded-[3px] px-[4px] py-[0.5px] text-[8.5px]"
+            className="shrink-0 rounded-full px-[6px] py-[1px] text-[10px] font-medium"
             style={{
-              backgroundColor: "var(--accent-soft)",
+              backgroundColor: "var(--mod-bg)",
               color: "var(--accent-text)",
             }}
           >
@@ -396,28 +397,28 @@ export function ModelSelectorMenu({
           }}
           aria-label={isFav ? "取消收藏模型" : "收藏模型"}
           title={isFav ? "取消收藏" : "收藏此模型"}
-          className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[4px] cursor-pointer transition-opacity"
+          className="flex h-[20px] w-[20px] shrink-0 items-center justify-center rounded-[6px] cursor-pointer transition-opacity hover:bg-[var(--bg-hover)]"
           style={{
             opacity: isFav || isHovered ? 1 : 0,
             pointerEvents: isFav || isHovered ? "auto" : "none",
-            color: isFav ? "var(--warn)" : "var(--text-tertiary)",
+            color: isFav ? "var(--mark-warn)" : "var(--text-tertiary)",
           }}
         >
           <Star
-            className={`h-[10.5px] w-[10.5px] ${isFav ? "fill-current" : ""}`}
+            className={`h-[12px] w-[12px] ${isFav ? "fill-current" : ""}`}
           />
         </button>
 
         {isActive ? (
           <Check
-            className="h-[11px] w-[11px] shrink-0"
-            style={{ color: "var(--accent-text)" }}
+            className="h-[14px] w-[14px] shrink-0"
+            style={{ color: "var(--accent)" }}
           />
         ) : (
           <ChevronRight
-            className="h-[10px] w-[10px] shrink-0 transition-opacity"
+            className="h-[12px] w-[12px] shrink-0 transition-opacity"
             style={{
-              opacity: isHovered ? 0.9 : 0.35,
+              opacity: isHovered ? 0.85 : 0.35,
               color: "var(--text-tertiary)",
             }}
           />
@@ -433,13 +434,14 @@ export function ModelSelectorMenu({
       {mounted &&
         createPortal(
           <>
-            {/* Main Model Dropdown (exact Menu / Dropdown spec: r=10, p=4, bg-panel, border-default) */}
+            {/* Main Model Drop-up Menu (Unified Crysto v2.0 popover style) */}
             <div
               ref={menuRef}
               role="menu"
+              aria-label="选择模型"
               data-side={mainSide}
               data-state={visible && coords ? "open" : "closed"}
-              className="crysto-popover fixed z-50 flex w-[248px] flex-col rounded-[10px] border p-[4px] select-none"
+              className="crysto-popover fixed z-50 flex w-[268px] flex-col rounded-[16px] border p-[6px] select-none"
               style={{
                 left: coords ? `${coords.left}px` : "-9999px",
                 top: coords ? `${coords.top}px` : "-9999px",
@@ -451,17 +453,17 @@ export function ModelSelectorMenu({
             >
               {/* Scrollable area with max-height when many models exist */}
               <ScrollArea
-                className="max-h-[300px]"
-                viewportClassName="flex flex-col gap-[1px]"
+                className="max-h-[320px]"
+                viewportClassName="flex flex-col gap-[2px] overflow-x-hidden"
               >
                 {/* Top Favorites Section */}
-                <div className="flex items-center gap-[5px] pt-[5px] pr-[8px] pb-[4px] pl-[8px]">
+                <div className="flex items-center gap-[5px] px-[10px] pt-[5px] pb-[4px]">
                   <Star
-                    className="h-[9px] w-[9px]"
-                    style={{ color: "var(--warn)" }}
+                    className="h-[11px] w-[11px] fill-current"
+                    style={{ color: "var(--mark-warn)" }}
                   />
                   <span
-                    className="text-[9px] font-semibold tracking-[0.8px]"
+                    className="text-[11px] font-medium"
                     style={{ color: "var(--text-tertiary)" }}
                   >
                     收藏模型
@@ -472,7 +474,7 @@ export function ModelSelectorMenu({
                   favoriteEntries.map((entry) => renderModelRow(entry, "fav"))
                 ) : (
                   <div
-                    className="px-[8px] py-[4px] text-[10px]"
+                    className="px-[10px] py-[5px] text-[11px]"
                     style={{ color: "var(--text-tertiary)" }}
                   >
                     悬停下方模型点击星标即可收藏
@@ -481,17 +483,17 @@ export function ModelSelectorMenu({
 
                 {/* Provider Groups separated by Menu Dividers */}
                 {providerGroups.map((group) => (
-                  <div key={group.provider} className="flex flex-col gap-[1px]">
-                    <div className="px-[2px] py-[3px]">
+                  <div key={group.provider} className="flex flex-col gap-[2px]">
+                    <div className="px-[4px] py-[4px]">
                       <div
                         className="h-[1px] w-full"
                         style={{ backgroundColor: "var(--border-subtle)" }}
                       />
                     </div>
 
-                    <div className="pt-[5px] pr-[8px] pb-[4px] pl-[8px]">
+                    <div className="px-[10px] pt-[3px] pb-[4px]">
                       <span
-                        className="text-[9px] font-semibold tracking-[0.8px]"
+                        className="text-[11px] font-medium"
                         style={{ color: "var(--text-tertiary)" }}
                       >
                         {group.provider}
@@ -506,7 +508,7 @@ export function ModelSelectorMenu({
               </ScrollArea>
 
               {/* Fixed Footer */}
-              <div className="px-[2px] py-[3px]">
+              <div className="px-[4px] py-[5px]">
                 <div
                   className="h-[1px] w-full"
                   style={{ backgroundColor: "var(--border-subtle)" }}
@@ -520,14 +522,14 @@ export function ModelSelectorMenu({
                   onOpenChange(false);
                   setSettingsDialogOpen(true);
                 }}
-                className="flex min-h-[30px] w-full items-center gap-[8px] rounded-[6px] px-[8px] text-left cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
+                className="flex min-h-[34px] w-full items-center gap-[8px] rounded-[10px] px-[10px] py-[6px] text-left cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
               >
                 <Settings
-                  className="h-[12px] w-[12px] shrink-0"
+                  className="h-[14px] w-[14px] shrink-0"
                   style={{ color: "var(--text-tertiary)" }}
                 />
                 <span
-                  className="text-[11.5px] font-medium"
+                  className="text-[12.5px] font-medium"
                   style={{ color: "var(--text-secondary)" }}
                 >
                   管理模型…
@@ -540,6 +542,7 @@ export function ModelSelectorMenu({
               <div
                 ref={subMenuRef}
                 role="menu"
+                aria-label="思考等级"
                 data-side={subSide}
                 data-state={subVisible && visible ? "open" : "closed"}
                 onMouseEnter={() => {
@@ -547,7 +550,7 @@ export function ModelSelectorMenu({
                   setSubVisible(true);
                 }}
                 onMouseLeave={scheduleCloseSub}
-                className="crysto-popover fixed z-50 flex flex-col gap-[1px] rounded-[10px] border p-[4px] select-none"
+                className="crysto-popover fixed z-50 flex flex-col gap-[2px] rounded-[16px] border p-[6px] select-none"
                 style={{
                   width: `${SUBMENU_WIDTH}px`,
                   left: `${subCoords.left}px`,
@@ -557,13 +560,13 @@ export function ModelSelectorMenu({
                   boxShadow: "var(--shadow-popover)",
                 }}
               >
-                <div className="flex items-center gap-[5px] pt-[5px] pr-[8px] pb-[4px] pl-[8px]">
+                <div className="flex items-center gap-[5px] px-[10px] pt-[5px] pb-[4px]">
                   <Brain
-                    className="h-[9.5px] w-[9.5px]"
-                    style={{ color: "var(--accent-text)" }}
+                    className="h-[11px] w-[11px]"
+                    style={{ color: "var(--accent)" }}
                   />
                   <span
-                    className="text-[9px] font-semibold tracking-[0.8px]"
+                    className="text-[11px] font-medium"
                     style={{ color: "var(--text-tertiary)" }}
                   >
                     思考等级
@@ -587,16 +590,19 @@ export function ModelSelectorMenu({
                         );
                         onOpenChange(false);
                       }}
-                      className="flex min-h-[30px] w-full items-center gap-[8px] rounded-[6px] px-[8px] py-[4px] text-left cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
+                      className="flex min-h-[34px] w-full items-center gap-[8px] rounded-[10px] px-[10px] py-[6px] text-left cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
                       style={{
                         backgroundColor: isSelected
                           ? "var(--bg-surface)"
+                          : undefined,
+                        boxShadow: isSelected
+                          ? "var(--shadow-island)"
                           : undefined,
                       }}
                     >
                       <div className="flex flex-1 flex-col min-w-0">
                         <span
-                          className="text-[11px] font-medium leading-tight"
+                          className="text-[12.5px] font-medium leading-[17px]"
                           style={{
                             color: isSelected
                               ? "var(--text-primary)"
@@ -606,7 +612,7 @@ export function ModelSelectorMenu({
                           {lvl.label}
                         </span>
                         <span
-                          className="truncate text-[9px] mt-[1px]"
+                          className="truncate text-[10.5px] mt-[1px]"
                           style={{ color: "var(--text-tertiary)" }}
                         >
                           {lvl.desc}
@@ -614,8 +620,8 @@ export function ModelSelectorMenu({
                       </div>
                       {isSelected && (
                         <Check
-                          className="h-[11px] w-[11px] shrink-0"
-                          style={{ color: "var(--accent-text)" }}
+                          className="h-[13px] w-[13px] shrink-0"
+                          style={{ color: "var(--accent)" }}
                         />
                       )}
                     </button>

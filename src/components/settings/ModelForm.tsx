@@ -361,11 +361,10 @@ export function ModelForm({
         className="flex h-[13px] w-[22px] items-center rounded-full p-[2px] transition-colors"
         style={{
           backgroundColor: checked ? "var(--accent)" : "var(--bg-elevated)",
-          justifyContent: checked ? "flex-end" : "flex-start",
         }}
       >
         <span
-          className="h-[7px] w-[7px] rounded-full"
+          className="crysto-knob h-[7px] w-[7px] rounded-full"
           style={{
             backgroundColor: checked ? "#FFFFFF" : "var(--text-tertiary)",
           }}

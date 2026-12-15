@@ -11,7 +11,6 @@ interface SplitPaneProps {
   storageKey?: string;
 }
 
-const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 
 export function SplitPane({
   left,
@@ -78,31 +77,31 @@ export function SplitPane({
   return (
     <div
       ref={containerRef}
-      className="relative flex flex-1 min-h-0 w-full overflow-hidden"
+      className="relative flex flex-1 min-h-0 w-full overflow-clip"
     >
       <div
         className="flex flex-col min-w-0 h-full overflow-hidden shrink-0"
         style={{
           width: rightCollapsed ? "100%" : `${leftPercent}%`,
-          transition: dragging ? "none" : `width 240ms ${EASE}`,
+          transition: dragging ? "none" : "width var(--motion-pane) var(--ease-pane)",
         }}
       >
         {left}
       </div>
 
-      {/* Hairline resize divider smoothly fades out when right panel collapses */}
+      {/* Floating island gutter resize divider */}
       <div
         className="flex h-full shrink-0 overflow-hidden"
         style={{
-          width: rightCollapsed ? "0px" : "1px",
-          opacity: rightCollapsed ? 0 : 1,
+          width: rightCollapsed ? "0px" : "12px",
           pointerEvents: rightCollapsed ? "none" : "auto",
           transition: dragging
             ? "none"
-            : `width 240ms ${EASE}, opacity 160ms ease`,
+            : "width var(--motion-pane) var(--ease-pane)",
         }}
       >
         <ResizeHandle
+          variant="gutter"
           onResize={handleResize}
           onResizeEnd={handleResizeEnd}
           onDraggingChange={setDragging}
@@ -110,17 +109,13 @@ export function SplitPane({
         />
       </div>
 
-      {/* Right panel slides smoothly to 0 width & fades out */}
+      {/* Slide the editor out at its working width to avoid reflowing text. */}
       <div
-        aria-hidden={rightCollapsed}
+        inert={rightCollapsed}
         className="flex flex-col min-w-0 h-full overflow-hidden shrink-0"
         style={{
-          width: rightCollapsed ? "0%" : `calc(${rightPercent}% - 1px)`,
-          opacity: rightCollapsed ? 0 : 1,
-          pointerEvents: rightCollapsed ? "none" : "auto",
-          transition: dragging
-            ? "none"
-            : `width 240ms ${EASE}, opacity 180ms ease`,
+          width: `calc(${rightPercent}% - 12px)`,
+          transition: dragging ? "none" : "width var(--motion-pane) var(--ease-pane)",
         }}
       >
         {right}

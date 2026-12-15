@@ -14,6 +14,14 @@ import { Markdown } from "tiptap-markdown";
 import { Bold, Code, Italic, Sparkles, Strikethrough } from "lucide-react";
 import { ScrollArea } from "../ui/ScrollArea";
 import { useChatStore } from "../../store/useChatStore";
+import { useVaultStore } from "../../store/useVaultStore";
+import {
+  filterSlashCommands,
+  SlashCommandMenu,
+  type SLASH_QUICK_COMMANDS,
+  type SlashCommandItem,
+} from "./SlashCommandMenu";
+import { BlockDragHandle } from "./BlockDragHandle";
 
 interface MarkdownPreviewProps {
   content: string;
@@ -27,6 +35,8 @@ interface MarkdownPreviewProps {
   sourcePath?: string;
   /** Optional callback exposing the underlying TipTap Editor instance for external toolbars */
   onEditorReady?: (editor: Editor | null) => void;
+  /** Render inline without an inner ScrollArea wrapper when already inside a scrolling article */
+  embedded?: boolean;
 }
 
 function splitFrontmatter(raw: string): { frontmatter: string; body: string } {
@@ -59,6 +69,14 @@ interface FloatingSelection {
   top: number;
 }
 
+interface SlashMenuState {
+  from: number;
+  to: number;
+  query: string;
+  left: number;
+  top: number;
+}
+
 export function MarkdownPreview({
   content,
   editable = false,
@@ -66,8 +84,25 @@ export function MarkdownPreview({
   onSave,
   sourcePath,
   onEditorReady,
+  embedded = false,
 }: MarkdownPreviewProps) {
   const enqueueQuote = useChatStore((s) => s.enqueueQuote);
+  const setActiveRightMode = useVaultStore((s) => s.setActiveRightMode);
+
+  const [slashMenu, setSlashMenu] = useState<SlashMenuState | null>(null);
+  const [slashActiveIdx, setSlashActiveIdx] = useState(0);
+  const slashMenuRef = useRef<SlashMenuState | null>(null);
+  slashMenuRef.current = slashMenu;
+  const slashActiveIdxRef = useRef(0);
+  slashActiveIdxRef.current = slashActiveIdx;
+  const slashItems = useMemo(
+    () => (slashMenu ? filterSlashCommands(slashMenu.query) : []),
+    [slashMenu]
+  );
+  const slashItemsRef = useRef<SlashCommandItem[]>(slashItems);
+  slashItemsRef.current = slashItems;
+  const editorInstanceRef = useRef<Editor | null>(null);
+  const executeSlashItemRef = useRef<(item: SlashCommandItem) => void>(() => {});
 
   const { frontmatter, body } = useMemo(
     () => splitFrontmatter(content),
@@ -145,6 +180,69 @@ export function MarkdownPreview({
     });
   }, [editable]);
 
+  const detectSlashTrigger = useCallback((ed: Editor) => {
+    if (!ed.isEditable) {
+      setSlashMenu(null);
+      return;
+    }
+    const { selection } = ed.state;
+    if (!selection.empty) {
+      setSlashMenu(null);
+      return;
+    }
+    const { $from } = selection;
+    // Do not trigger inside code blocks
+    if ($from.parent.type.name === "codeBlock") {
+      setSlashMenu(null);
+      return;
+    }
+    const textBefore = $from.parent.textBetween(
+      0,
+      $from.parentOffset,
+      undefined,
+      "\ufffc"
+    );
+    // Match both English '/' and Chinese '、' anywhere inline (skipping URL schemes like https://)
+    const match = textBefore.match(/([/、])([^\s/、]*)$/);
+    if (!match) {
+      setSlashMenu(null);
+      return;
+    }
+    const triggerAndQuery = match[1] + match[2];
+    const triggerCharIndex = textBefore.length - triggerAndQuery.length;
+    if (
+      match[1] === "/" &&
+      triggerCharIndex > 0 &&
+      (textBefore[triggerCharIndex - 1] === ":" ||
+        textBefore[triggerCharIndex - 1] === "/")
+    ) {
+      setSlashMenu(null);
+      return;
+    }
+    const to = selection.from;
+    const from = to - triggerAndQuery.length;
+    const query = match[2];
+
+    try {
+      const coords = ed.view.coordsAtPos(from);
+      const menuW = 320;
+      const menuH = 340;
+      const left = Math.max(
+        12,
+        Math.min(coords.left, window.innerWidth - menuW - 12)
+      );
+      const preferBelow = coords.bottom + 8;
+      const top =
+        preferBelow + menuH > window.innerHeight - 12
+          ? Math.max(12, coords.top - menuH - 8)
+          : preferBelow;
+      setSlashMenu({ from, to, query, left, top });
+      setSlashActiveIdx(0);
+    } catch {
+      setSlashMenu(null);
+    }
+  }, []);
+
   const editor = useEditor(
     {
       extensions: [
@@ -193,6 +291,31 @@ export function MarkdownPreview({
             onSaveRef.current?.();
             return true;
           }
+
+          if (slashMenuRef.current && !event.isComposing) {
+            const items = slashItemsRef.current;
+            if (event.key === "Escape") {
+              event.preventDefault();
+              setSlashMenu(null);
+              return true;
+            }
+            if (event.key === "ArrowDown" && items.length > 0) {
+              event.preventDefault();
+              setSlashActiveIdx((i) => (i + 1) % items.length);
+              return true;
+            }
+            if (event.key === "ArrowUp" && items.length > 0) {
+              event.preventDefault();
+              setSlashActiveIdx((i) => (i - 1 + items.length) % items.length);
+              return true;
+            }
+            if (event.key === "Enter" && items.length > 0) {
+              event.preventDefault();
+              const target = items[slashActiveIdxRef.current] ?? items[0];
+              if (target) executeSlashItemRef.current(target);
+              return true;
+            }
+          }
           return false;
         },
       },
@@ -202,23 +325,55 @@ export function MarkdownPreview({
             markdown?: { getMarkdown: () => string };
           }
         ).markdown;
-        if (!mdStorage) return;
-        const mdBody = mdStorage.getMarkdown();
-        const full = joinDocument(frontmatterRef.current, mdBody);
-        lastEmittedRef.current = full;
-        onChangeRef.current?.(full);
+        if (mdStorage) {
+          const mdBody = mdStorage.getMarkdown();
+          const full = joinDocument(frontmatterRef.current, mdBody);
+          lastEmittedRef.current = full;
+          onChangeRef.current?.(full);
+        }
+        detectSlashTrigger(ed);
       },
-      onSelectionUpdate: () => {
+      onSelectionUpdate: ({ editor: ed }) => {
         window.requestAnimationFrame(updateSelectionPopover);
+        detectSlashTrigger(ed);
       },
     },
     []
   );
 
+  const handleAiAssistFromSlash = useCallback(() => {
+    const label = sourcePath ? `继续整理或续写当前笔记 ${sourcePath}` : "继续整理或续写当前段落";
+    enqueueQuote(label, sourcePath);
+    setActiveRightMode("review");
+  }, [enqueueQuote, setActiveRightMode, sourcePath]);
+
+  const executeSlashCommand = useCallback(
+    (
+      runFn: (
+        ed: Editor,
+        helpers: { onAiAssist?: () => void }
+      ) => void
+    ) => {
+      const ed = editorInstanceRef.current;
+      const current = slashMenuRef.current;
+      if (!ed || !current) return;
+      ed.chain().focus().deleteRange({ from: current.from, to: current.to }).run();
+      setSlashMenu(null);
+      runFn(ed, { onAiAssist: handleAiAssistFromSlash });
+    },
+    [handleAiAssistFromSlash]
+  );
+
+  executeSlashItemRef.current = (item: SlashCommandItem) => {
+    executeSlashCommand(item.run);
+  };
+
   // Expose editor instance to external formatting toolbars (Crysto 2.0 Vault toolbar)
   useEffect(() => {
+    editorInstanceRef.current = editor ?? null;
     onEditorReady?.(editor ?? null);
     return () => {
+      editorInstanceRef.current = null;
       onEditorReady?.(null);
     };
   }, [editor, onEditorReady]);
@@ -270,12 +425,22 @@ export function MarkdownPreview({
         setSelectionPop(null);
       }
     };
-    const onScroll = () => setSelectionPop(null);
+    const onScroll = () => {
+      setSelectionPop(null);
+      setSlashMenu(null);
+    };
+    const onPointerDown = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('[role="listbox"]')) return;
+      if (slashMenuRef.current) setSlashMenu(null);
+    };
     document.addEventListener("selectionchange", onSelectionChange);
     window.addEventListener("scroll", onScroll, true);
+    window.addEventListener("mousedown", onPointerDown);
     return () => {
       document.removeEventListener("selectionchange", onSelectionChange);
       window.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("mousedown", onPointerDown);
     };
   }, []);
 
@@ -286,8 +451,8 @@ export function MarkdownPreview({
     setSelectionPop(null);
   };
 
-  return (
-    <ScrollArea className="h-full w-full" viewportClassName="px-6 py-5">
+  const innerBody = (
+    <>
       <div
         ref={containerRef}
         onMouseUp={() => window.requestAnimationFrame(updateSelectionPopover)}
@@ -297,7 +462,11 @@ export function MarkdownPreview({
             editor.commands.focus("end");
           }
         }}
-        className="mx-auto max-w-3xl min-h-full pb-28 cursor-text"
+        className={
+          embedded
+            ? "w-full min-h-[260px] cursor-text"
+            : "mx-auto max-w-3xl min-h-full pb-28 cursor-text"
+        }
       >
         <EditorContent editor={editor} />
       </div>
@@ -405,6 +574,37 @@ export function MarkdownPreview({
           </div>,
           document.body
         )}
+
+      {/* Slash Command Palette (triggered by '/' or Chinese '、') */}
+      <SlashCommandMenu
+        open={Boolean(slashMenu)}
+        left={slashMenu?.left ?? 0}
+        top={slashMenu?.top ?? 0}
+        query={slashMenu?.query ?? ""}
+        items={slashItems}
+        activeIndex={slashActiveIdx}
+        onHoverIndex={setSlashActiveIdx}
+        onExecuteQuick={(cmd: (typeof SLASH_QUICK_COMMANDS)[number]) =>
+          executeSlashCommand(cmd.run)
+        }
+        onExecuteItem={(item) => executeSlashCommand(item.run)}
+      />
+
+      {/* Block Drag Handle & Right-Click Context Menu (visible only on paragraph/block hover) */}
+      <BlockDragHandle
+        editor={editor}
+        containerRef={containerRef}
+        editable={editable}
+        sourcePath={sourcePath}
+      />
+    </>
+  );
+
+  if (embedded) return innerBody;
+
+  return (
+    <ScrollArea className="h-full w-full" viewportClassName="px-6 py-5">
+      {innerBody}
     </ScrollArea>
   );
 }

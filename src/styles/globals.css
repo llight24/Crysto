@@ -1,15 +1,20 @@
 @import "tailwindcss";
 
 :root {
-  /* Typography & Radii from Crysto.pen */
+  --motion-feedback: 100ms;
+  --motion-control: 150ms;
+  --motion-pane: 200ms;
+  --ease-pane: cubic-bezier(0.2, 0, 0, 1);
+  /* Typography & Radii from Stitch Crysto Design System v2.0 */
   --font-ui: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI",
     "PingFang SC", "Microsoft YaHei", sans-serif;
   --font-mono: "JetBrains Mono", "Cascadia Code", "Fira Code", Consolas,
     monospace;
-  --r-sm: 4px;
-  --r-md: 6px;
-  --r-lg: 10px;
-  --r-xl: 14px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 20px;
+  --r-2xl: 24px;
 
   /* Light palette tokens (exact Crysto 2.0 Crysto.pen values) */
   --bg-app-light: #ffffff;
@@ -47,7 +52,8 @@
   --del-line-light: #f4ced1;
   --warn-light: #ffca05;
   --warn-text-light: #775500;
-  --warn-soft-light: #ffca0524;
+  --warn-bg-light: #fef7dc;
+  --warn-soft-light: #fef7dc;
   --warn-line-light: #ffca0570;
   --warn-muted-light: #775500;
   --scrollbar-thumb-light: #b8bfcc;
@@ -96,7 +102,8 @@
   --del-line-dark: #3b1b22;
   --warn-dark: #ffca05;
   --warn-text-dark: #ffca05;
-  --warn-soft-dark: #ffca051a;
+  --warn-bg-dark: #2b240a;
+  --warn-soft-dark: #2b240a;
   --warn-line-dark: #ffca054d;
   --warn-muted-dark: #e8cb78;
   --scrollbar-thumb-dark: #464c58;
@@ -110,6 +117,7 @@
   --shadow-ring-dark: rgba(255, 255, 255, 0.07);
 
   /* Base fallback values */
+  --bg-canvas: var(--bg-panel-light);
   --bg-app: var(--bg-app-light);
   --bg-panel: var(--bg-panel-light);
   --bg-surface: var(--bg-surface-light);
@@ -146,6 +154,7 @@
   --del-line: var(--del-line-light);
   --warn: var(--warn-light);
   --warn-text: var(--warn-text-light);
+  --warn-bg: var(--warn-bg-light);
   --warn-soft: var(--warn-soft-light);
   --warn-line: var(--warn-line-light);
   --warn-muted: var(--warn-muted-light);
@@ -163,6 +172,7 @@
   --danger-soft: var(--del-bg);
 
   @media (prefers-color-scheme: dark) {
+    --bg-canvas: var(--bg-app-dark);
     --bg-app: var(--bg-app-dark);
     --bg-panel: var(--bg-panel-dark);
     --bg-surface: var(--bg-surface-dark);
@@ -199,6 +209,7 @@
     --del-line: var(--del-line-dark);
     --warn: var(--warn-dark);
     --warn-text: var(--warn-text-dark);
+    --warn-bg: var(--warn-bg-dark);
     --warn-soft: var(--warn-soft-dark);
     --warn-line: var(--warn-line-dark);
     --warn-muted: var(--warn-muted-dark);
@@ -211,6 +222,7 @@
   }
 
   @supports (color: light-dark(white, black)) {
+    --bg-canvas: light-dark(var(--bg-panel-light), var(--bg-app-dark));
     --bg-app: light-dark(var(--bg-app-light), var(--bg-app-dark));
     --bg-panel: light-dark(var(--bg-panel-light), var(--bg-panel-dark));
     --bg-surface: light-dark(var(--bg-surface-light), var(--bg-surface-dark));
@@ -247,6 +259,7 @@
     --del-line: light-dark(var(--del-line-light), var(--del-line-dark));
     --warn: light-dark(var(--warn-light), var(--warn-dark));
     --warn-text: light-dark(var(--warn-text-light), var(--warn-text-dark));
+    --warn-bg: light-dark(var(--warn-bg-light), var(--warn-bg-dark));
     --warn-soft: light-dark(var(--warn-soft-light), var(--warn-soft-dark));
     --warn-line: light-dark(var(--warn-line-light), var(--warn-line-dark));
     --warn-muted: light-dark(var(--warn-muted-light), var(--warn-muted-dark));
@@ -258,16 +271,19 @@
     --shadow-ring: light-dark(var(--shadow-ring-light), var(--shadow-ring-dark));
   }
 
-  /* Unified soft elevation shadows (exact Crysto 2.0 specs) */
-  --shadow-card: 0 3px 12px var(--shadow-key);
+  /* Unified soft elevation shadows (Stitch Crysto Design System v2.0) */
+  --shadow-island: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+  --shadow-card: 0 2px 8px var(--shadow-key);
+  --shadow-composer: 0 10px 28px -6px var(--shadow-ambient), 0 2px 6px var(--shadow-key);
   --shadow-float-pill: 0 4px 16px var(--shadow-ambient);
   --shadow-float-rail: 4px 10px 32px var(--shadow-ambient);
-  --shadow-popover: 0 0 0 1px var(--shadow-ring), 0 4px 16px var(--shadow-ambient), 0 1px 4px var(--shadow-key);
-  --shadow-dialog: 0 0 0 1px var(--shadow-ring), 0 10px 28px var(--shadow-ambient), 0 2px 8px var(--shadow-key);
+  --shadow-popover: 0 0 0 1px var(--shadow-ring), 0 8px 24px var(--shadow-ambient), 0 2px 6px var(--shadow-key);
+  --shadow-dialog: 0 0 0 1px var(--shadow-ring), 0 20px 50px -12px var(--shadow-ambient), 0 4px 12px var(--shadow-key);
 
   color-scheme: light dark;
   accent-color: var(--accent);
   scrollbar-color: var(--scrollbar-thumb) transparent;
+  scrollbar-width: thin;
 }
 
 .crysto-scroll-viewport {
@@ -314,12 +330,15 @@
 }
 
 @supports not (scrollbar-color: auto) {
+  :root {
+    scrollbar-width: auto;
+  }
   *::-webkit-scrollbar {
     width: 6px;
     height: 6px;
   }
   *::-webkit-scrollbar-thumb {
-    background: var(--border-default);
+    background: var(--scrollbar-thumb);
     border-radius: 999px;
   }
   *::-webkit-scrollbar-track {
@@ -333,102 +352,256 @@ body,
   height: 100%;
   margin: 0;
   padding: 0;
-  background-color: var(--bg-app);
+  background-color: var(--bg-canvas);
   color: var(--text-primary);
   font-family: var(--font-ui);
   -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Re-enable text selection exclusively inside designated editable regions */
+input,
+textarea,
+[contenteditable="true"],
+[contenteditable=""],
+.composer-editable,
+.crysto-wysiwyg,
+.crysto-wysiwyg *,
+.ProseMirror,
+.ProseMirror *,
+.monaco-editor,
+.monaco-editor * {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* =========================================================
+   UI Density Tokens (driven by <html data-density="relaxed|standard|compact">)
+   ========================================================= */
+:root,
+html[data-density="relaxed"] {
+  --shell-pad: 16px;
+  --pane-gap: 16px;
+  --island-radius: 20px;
+  --island-shadow: var(--shadow-island);
+  --panel-pad: 20px;
+  --panel-gap: 16px;
+  --topbar-px: 20px;
+  --topbar-py: 10px;
+  --row-py: 8px;
+  --dir-py: 5px;
+  --tree-group-gap: 10px;
+  --tree-item-gap: 3px;
+  --reader-px: 36px;
+  --reader-py: 28px;
+  --reader-header-px: 28px;
+  --reader-header-py: 16px;
+  --statusbar-px: 16px;
+  --statusbar-py: 8px;
+  --statusbar-inset: 16px;
+  --md-line-height: 1.72;
+  --md-p-my: 0.55em;
+  --md-table-py: 8px;
+}
+
+html[data-density="standard"] {
+  --shell-pad: 12px;
+  --pane-gap: 12px;
+  --island-radius: 16px;
+  --island-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --panel-pad: 14px;
+  --panel-gap: 12px;
+  --topbar-px: 16px;
+  --topbar-py: 8px;
+  --row-py: 6px;
+  --dir-py: 4px;
+  --tree-group-gap: 6px;
+  --tree-item-gap: 2px;
+  --reader-px: 24px;
+  --reader-py: 20px;
+  --reader-header-px: 20px;
+  --reader-header-py: 12px;
+  --statusbar-px: 12px;
+  --statusbar-py: 6px;
+  --statusbar-inset: 12px;
+  --md-line-height: 1.62;
+  --md-p-my: 0.42em;
+  --md-table-py: 6px;
+}
+
+html[data-density="compact"] {
+  --shell-pad: 6px;
+  --pane-gap: 6px;
+  --island-radius: 10px;
+  --island-shadow: none;
+  --panel-pad: 10px;
+  --panel-gap: 8px;
+  --topbar-px: 10px;
+  --topbar-py: 5px;
+  --row-py: 3px;
+  --dir-py: 2px;
+  --tree-group-gap: 3px;
+  --tree-item-gap: 1px;
+  --reader-px: 16px;
+  --reader-py: 12px;
+  --reader-header-px: 14px;
+  --reader-header-py: 8px;
+  --statusbar-px: 10px;
+  --statusbar-py: 4px;
+  --statusbar-inset: 8px;
+  --md-line-height: 1.5;
+  --md-p-my: 0.28em;
+  --md-table-py: 3px;
+}
+
+.crysto-island {
+  border-radius: var(--island-radius, var(--r-xl));
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  box-shadow: var(--island-shadow, var(--shadow-island));
 }
 
 .font-mono {
   font-family: var(--font-mono);
 }
 
-/* Native modal dialog (Crysto 2.0 860x580 panel, r=18) with top-layer entry/exit animation */
-dialog:modal {
+/* Elastic Tab Indicator (dual-spring WAAPI pill + page overshoot slide/fade) */
+.eti-tabs {
+  position: relative;
+}
+
+.eti-tab {
+  position: relative;
+  z-index: 1;
+}
+
+/* Fallback active pill when script hasn't initialized or failed */
+.eti-tabs:not([data-eti-ready]) .eti-tab[aria-selected="true"] {
+  background-color: var(--bg-surface);
+  border-color: var(--border-default);
+  color: var(--accent-text);
+  box-shadow: var(--shadow-island);
+}
+
+.eti-tabs[data-eti-ready] .eti-tab {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.eti-label {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  transform-origin: center center;
+  will-change: scale;
+}
+
+/* Reserve bold width to prevent horizontal layout jitter during scale/weight linkage */
+.eti-label::after {
+  content: attr(data-text);
+  font-weight: 600;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.eti-bar {
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 0;
+  border-radius: 9999px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  box-shadow: var(--shadow-island);
+  pointer-events: none;
+  z-index: 0;
+  will-change: translate, width;
+}
+
+.eti-tabs:not([data-eti-ready]) .eti-bar {
+  display: none;
+}
+
+/* Keep the dialog box intact until the top layer releases it. */
+dialog {
+  flex-direction: column;
   overscroll-behavior: contain;
-  background-color: var(--bg-app);
+  background-color: var(--bg-surface);
   color: var(--text-primary);
   border: 1px solid var(--border-default);
-  border-radius: 18px;
+  border-radius: var(--r-2xl);
   padding: 0;
-  width: min(860px, 92vw);
-  height: min(600px, 84vh);
+  width: min(1024px, 92vw);
+  height: min(680px, 88vh);
   max-width: 92vw;
-  max-height: 84vh;
+  max-height: 88vh;
   overflow: hidden;
   margin: auto;
   box-shadow: var(--shadow-dialog);
   opacity: 0;
-  transition-property: opacity, transform, display, overlay;
-  transition-duration: 210ms;
-  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  translate: 0 4px;
+  transition-property: opacity, translate, display, overlay;
+  transition-duration: var(--motion-feedback);
   transition-behavior: allow-discrete;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  dialog:modal {
-    transform: scale(0.96) translateY(8px);
-  }
+dialog.crysto-search-dialog {
+  width: min(580px, 90vw);
+  height: min(460px, 72vh);
+  border-radius: var(--r-xl);
+  margin: 10vh auto auto;
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
 }
 
 dialog[open] {
   display: flex;
-  flex-direction: column;
   opacity: 1;
+  translate: none;
+  transition-duration: 180ms;
+  transition-timing-function: var(--ease-pane);
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: transparent;
+  backdrop-filter: blur(0px);
+  transition-property: background-color, backdrop-filter, display, overlay;
+  transition-duration: var(--motion-feedback);
+  transition-behavior: allow-discrete;
+}
+
+dialog[open]::backdrop {
+  background-color: rgb(15 23 42 / 38%);
+  backdrop-filter: blur(4px);
+  transition-duration: 180ms;
 }
 
 @starting-style {
   dialog[open] {
     opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  dialog[open] {
-    transform: none;
+    translate: 0 5px;
   }
 
-  @starting-style {
-    dialog[open] {
-      transform: scale(0.96) translateY(8px);
-    }
-  }
-}
-
-dialog::backdrop {
-  background-color: rgba(0, 0, 0, 0);
-  backdrop-filter: blur(0px);
-  overflow: hidden;
-  overscroll-behavior: contain;
-  transition-property: background-color, backdrop-filter, display, overlay;
-  transition-duration: 210ms;
-  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  transition-behavior: allow-discrete;
-}
-
-dialog[open]::backdrop {
-  background-color: rgba(0, 0, 0, 0.58);
-  backdrop-filter: blur(4px);
-}
-
-@starting-style {
   dialog[open]::backdrop {
-    background-color: rgba(0, 0, 0, 0);
-    backdrop-filter: blur(0px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  dialog:modal,
-  dialog::backdrop {
-    transition-duration: 100ms;
+    background-color: transparent;
   }
 }
 
 /* Markdown preview typography */
 .md-preview {
-  line-height: 1.72;
-  font-size: 14px;
+  line-height: var(--md-line-height, 1.72);
+  font-size: var(--font-body-size, 14px);
   color: var(--text-primary);
 }
 .md-preview h1 {
@@ -449,7 +622,7 @@ dialog[open]::backdrop {
   margin: 0.7em 0 0.3em;
 }
 .md-preview p {
-  margin: 0.55em 0;
+  margin: var(--md-p-my, 0.55em) 0;
 }
 .md-preview ul,
 .md-preview ol {
@@ -497,7 +670,7 @@ dialog[open]::backdrop {
 .md-preview th,
 .md-preview td {
   border: 1px solid var(--border-subtle);
-  padding: 0.42em 0.7em;
+  padding: var(--md-table-py, 8px) 0.7em;
   text-align: left;
 }
 .md-preview th {
@@ -574,24 +747,60 @@ dialog[open]::backdrop {
   user-select: all;
 }
 
-/* Smooth collapsible container & model save feedback transitions */
+/* Reveal the dock without compressing its contents or easing drag input. */
+.crysto-rail {
+  grid-template-columns: 1fr;
+  grid-template-rows: minmax(0, 1fr);
+  transition: grid-template-columns var(--motion-pane) var(--ease-pane);
+}
+
+.crysto-rail[inert] {
+  grid-template-columns: 0fr;
+}
+
+.crysto-floating-rail {
+  transition: translate var(--motion-control) var(--ease-pane), opacity var(--motion-feedback);
+}
+
+.crysto-floating-rail[inert] {
+  translate: -6px 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.crysto-nav-marker {
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-card);
+  transition: transform var(--motion-pane) var(--ease-pane);
+}
+
+.crysto-nav-marker::before {
+  content: "";
+  position: absolute;
+  inset: 14px auto 14px 5px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+}
+
+.crysto-knob {
+  transition: translate var(--motion-control) var(--ease-pane), background-color var(--motion-feedback);
+}
+
+[role="switch"][aria-checked="true"] .crysto-knob {
+  translate: 11px 0;
+}
+
 .crysto-collapse {
   display: grid;
   grid-template-rows: 0fr;
-  opacity: 0;
-  transform: translateY(-4px);
-  pointer-events: none;
-  transition:
-    grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 190ms ease,
-    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  visibility: hidden;
+  transition: grid-template-rows 145ms var(--ease-pane), visibility 145ms;
 }
 
 .crysto-collapse[data-open="true"] {
   grid-template-rows: 1fr;
-  opacity: 1;
-  transform: translateY(0);
-  pointer-events: auto;
+  visibility: visible;
 }
 
 .crysto-collapse-inner {
@@ -599,37 +808,20 @@ dialog[open]::backdrop {
   min-height: 0;
 }
 
-@keyframes crysto-model-saved-flash {
-  0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--add) 45%, transparent);
-    border-color: var(--add-line);
-  }
-  30% {
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--add) 26%, transparent);
-    border-color: var(--add);
-  }
-  100% {
-    box-shadow: 0 0 0 0 transparent;
-  }
-}
-
-@keyframes crysto-badge-pop {
-  0% {
-    opacity: 0;
-    transform: scale(0.88);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
+@keyframes crysto-saved {
+  0%, 30% { border-color: var(--add); }
 }
 
 .crysto-model-card-saved {
-  animation: crysto-model-saved-flash 1050ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: crysto-saved 650ms ease-out;
 }
 
-.crysto-badge-pop {
-  animation: crysto-badge-pop 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+@keyframes crysto-reveal {
+  from { opacity: 0; }
+}
+
+.crysto-badge-pop, .crysto-selection, .crysto-menu {
+  animation: crysto-reveal var(--motion-control) ease-out;
 }
 
 .crysto-number-input::-webkit-inner-spin-button,
@@ -643,56 +835,138 @@ dialog[open]::backdrop {
   appearance: textfield;
 }
 
-/* Unified floating popover / dropdown entry & exit animation */
+/* Unified Crysto Settings Select (matches Stitch 04_settings_model + modern-web-guidance branded-select-styling) */
+.crysto-select {
+  appearance: none;
+  width: 100%;
+  min-height: 41px;
+  padding: 10px 38px 10px 16px;
+  border-radius: var(--r-lg);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  box-shadow: var(--shadow-island);
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  cursor: pointer;
+  outline: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2369768A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 16px 16px;
+  transition: border-color var(--motion-feedback), background-color var(--motion-feedback), box-shadow var(--motion-feedback);
+}
+
+.crysto-select:hover {
+  border-color: var(--border-strong);
+}
+
+.crysto-select:focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-line);
+}
+
+@supports (appearance: base-select) {
+  .crysto-select,
+  .crysto-select::picker(select) {
+    appearance: base-select;
+  }
+
+  .crysto-select {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px 10px 16px;
+    background-image: none;
+  }
+
+  .crysto-select::picker-icon {
+    color: var(--text-tertiary);
+    transition: rotate var(--motion-control) var(--ease-pane), color var(--motion-feedback);
+  }
+
+  .crysto-select:open::picker-icon {
+    rotate: 180deg;
+    color: var(--accent);
+  }
+
+  .crysto-select::picker(select) {
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-default);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-popover);
+    padding: 6px;
+    margin-block: 6px;
+    max-height: 280px;
+    color: var(--text-primary);
+  }
+
+  .crysto-select optgroup {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-tertiary);
+    padding: 6px 8px 2px;
+  }
+
+  .crysto-select option {
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: background-color var(--motion-feedback), color var(--motion-feedback);
+  }
+
+  .crysto-select option:hover {
+    background-color: var(--bg-hover);
+  }
+
+  .crysto-select option:checked {
+    background-color: var(--mod-bg);
+    color: var(--accent-text);
+    font-weight: 500;
+  }
+
+  .crysto-select option::checkmark {
+    color: var(--accent);
+  }
+}
+
+/* Short, directional movement from the trigger. Keep glyphs at 1:1. */
 .crysto-popover {
   opacity: 0;
   pointer-events: none;
-  transition:
-    opacity 150ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: opacity, transform;
+  transition: opacity var(--motion-feedback), translate var(--motion-feedback);
 }
 
-.crysto-popover[data-side="up"] {
-  transform-origin: bottom center;
-  transform: translateY(6px) scale(0.97);
-}
-
-.crysto-popover[data-side="down"] {
-  transform-origin: top center;
-  transform: translateY(-6px) scale(0.97);
-}
-
-.crysto-popover[data-side="right"] {
-  transform-origin: left center;
-  transform: translateX(-6px) scale(0.97);
-}
-
-.crysto-popover[data-side="left"] {
-  transform-origin: right center;
-  transform: translateX(6px) scale(0.97);
-}
+.crysto-popover[data-side="up"] { translate: 0 3px; }
+.crysto-popover[data-side="down"] { translate: 0 -3px; }
+.crysto-popover[data-side="right"] { translate: -3px 0; }
+.crysto-popover[data-side="left"] { translate: 3px 0; }
 
 .crysto-popover[data-state="open"] {
   opacity: 1;
   pointer-events: auto;
-  transform: translate(0, 0) scale(1);
+  translate: none;
+  transition-duration: var(--motion-control);
+  transition-timing-function: var(--ease-pane);
 }
 
-/* Unified tab / mode / conversation view transition */
-@keyframes crysto-view-enter {
-  from {
-    opacity: 0;
-    transform: translateY(5px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.transition-colors, .transition-opacity {
+  transition-duration: var(--motion-feedback);
 }
 
-.crysto-view-enter {
-  animation: crysto-view-enter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+.transition-transform {
+  transition-duration: var(--motion-control);
+  transition-timing-function: var(--ease-pane);
+}
+
+button:enabled:active:not([role="tab"], [role="switch"]) {
+  opacity: .78;
+  transition-duration: 0ms;
 }
 
 /* Review toolbar segmented toggles & floating jump controls (Crysto.pen + ARIA state styling) */
@@ -743,7 +1017,7 @@ dialog[open]::backdrop {
 @media (prefers-reduced-motion: no-preference) {
   .crysto-toolbar-toggle,
   .crysto-jump-btn {
-    transition: background-color 140ms ease, color 140ms ease;
+    transition: background-color var(--motion-feedback), color var(--motion-feedback);
   }
 }
 
@@ -769,8 +1043,8 @@ dialog[open]::backdrop {
 
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 260ms;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-duration: var(--motion-control);
+  animation-timing-function: linear;
   mix-blend-mode: normal;
 }
 
@@ -781,21 +1055,16 @@ dialog[open]::backdrop {
     animation: none !important;
   }
 
-  .crysto-popover {
-    transform: none !important;
-    transition-duration: 90ms !important;
+  :root {
+    --motion-pane: 0ms;
+    --motion-feedback: 0ms;
+    --motion-control: 0ms;
   }
 
-  .crysto-view-enter {
-    animation: none !important;
-  }
-
-  .crysto-collapse,
-  .crysto-model-card-saved,
-  .crysto-badge-pop {
+  dialog, dialog::backdrop, .crysto-collapse, .crysto-popover,
+  .crysto-selection, .crysto-menu, .crysto-model-card-saved,
+  .crysto-badge-pop, .animate-spin {
     transition: none !important;
     animation: none !important;
   }
 }
-
-

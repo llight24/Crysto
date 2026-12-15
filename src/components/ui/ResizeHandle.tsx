@@ -6,17 +6,20 @@ interface ResizeHandleProps {
   onResizeEnd?: () => void;
   onDraggingChange?: (dragging: boolean) => void;
   ariaLabel?: string;
+  variant?: "hairline" | "gutter";
 }
 
 /**
- * Clean 1px hairline vertical resize divider with a 7px invisible pointer hit area.
- * No visible grip dots — highlights subtly with --accent on hover or active drag.
+ * Clean vertical resize divider.
+ * - "hairline": 1px border line with a 7px invisible hit area.
+ * - "gutter": 12px floating-island gap with a subtle centered pill on hover/drag.
  */
 export function ResizeHandle({
   onResize,
   onResizeEnd,
   onDraggingChange,
   ariaLabel = "拖动调整宽度",
+  variant = "hairline",
 }: ResizeHandleProps) {
   const [dragging, setDragging] = useState(false);
   const [hovered, setHovered] = useState(false);
@@ -54,6 +57,37 @@ export function ResizeHandle({
       window.removeEventListener("pointerup", handlePointerUp);
     };
   }, [dragging, handlePointerMove, handlePointerUp]);
+
+  if (variant === "gutter") {
+    return (
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        aria-label={ariaLabel}
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+        onPointerDown={(e) => {
+          e.preventDefault();
+          lastXRef.current = e.clientX;
+          setDragging(true);
+          onDraggingChangeRef.current?.(true);
+          document.body.style.cursor = "col-resize";
+          document.body.style.userSelect = "none";
+        }}
+        className="relative flex w-[12px] shrink-0 cursor-col-resize select-none items-center justify-center z-10"
+      >
+        <span
+          aria-hidden="true"
+          className="h-[36px] w-[3px] rounded-full"
+          style={{
+            backgroundColor:
+              dragging || hovered ? "var(--accent)" : "transparent",
+            transition: dragging ? "none" : "background-color 120ms ease",
+          }}
+        />
+      </div>
+    );
+  }
 
   return (
     <div

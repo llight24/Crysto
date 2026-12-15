@@ -10,7 +10,11 @@ use error::AppResult;
 use git::{GitCommitInfo, GitStatusInfo};
 use http_proxy::{HttpProxyRequest, HttpProxyResponse};
 use scraper::ScrapedPage;
-use tauri::{Manager, State};
+use tauri::{
+    menu::{Menu, MenuItem},
+    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
+    Manager, State,
+};
 use vault::{FileNode, SearchHit, VaultIndexEntry};
 
 #[tauri::command]
@@ -139,6 +143,27 @@ fn apply_note_change(
     Ok(normalized)
 }
 
+#[tauri::command]
+fn move_note(
+    vault_path: String,
+    from_rel_path: String,
+    to_rel_path: String,
+    auto_commit: Option<bool>,
+) -> AppResult<String> {
+    let (norm_from, norm_to) = vault::move_note_impl(&vault_path, &from_rel_path, &to_rel_path)?;
+
+    if auto_commit.unwrap_or(false) && norm_from != norm_to {
+        let msg = format!("move: {} -> {}", norm_from, norm_to);
+        let _ = git::git_commit_snapshot_impl(
+            &vault_path,
+            &msg,
+            Some(vec![norm_from, norm_to.clone()]),
+        );
+    }
+
+    Ok(norm_to)
+}
+
 // Scraper command
 #[tauri::command]
 async fn fetch_url_as_markdown(url: String) -> AppResult<ScrapedPage> {
@@ -203,6 +228,47 @@ fn git_restore_vault(vault_path: String, commit_hash: String) -> AppResult<Strin
     git::git_restore_vault_impl(&vault_path, &commit_hash)
 }
 
+#[tauri::command]
+fn list_system_fonts() -> Vec<String> {
+    use std::collections::BTreeSet;
+    use std::process::Command;
+
+    #[cfg(target_os = "windows")]
+    let output = {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+        Command::new("powershell")
+            .args([
+                "-NoProfile",
+                "-NonInteractive",
+                "-Command",
+                "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; Add-Type -AssemblyName System.Drawing; (New-Object System.Drawing.Text.InstalledFontCollection).Families | ForEach-Object { $_.Name }",
+            ])
+            .creation_flags(CREATE_NO_WINDOW)
+            .output()
+    };
+
+    #[cfg(not(target_os = "windows"))]
+    let output = Command::new("fc-list").args([":", "family"]).output();
+
+    let mut set = BTreeSet::new();
+    if let Ok(out) = output {
+        if out.status.success() {
+            let stdout = String::from_utf8_lossy(&out.stdout);
+            for line in stdout.lines() {
+                for part in line.split(',') {
+                    let trimmed = part.trim();
+                    if !trimmed.is_empty() && !trimmed.starts_with('@') {
+                        set.insert(trimmed.to_string());
+                    }
+                }
+            }
+        }
+    }
+
+    set.into_iter().collect()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -213,6 +279,50 @@ pub fn run() {
             let db_state = DbState::open(&db_path)
                 .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e.to_string()))?;
             app.manage(db_state);
+
+            // System tray icon using the app icon generated from icon/app_icon.svg
+            let show_item = MenuItem::with_id(app, "show", "显示主窗口", true, None::<&str>)?;
+            let quit_item = MenuItem::with_id(app, "quit", "退出 Crysto", true, None::<&str>)?;
+            let tray_menu = Menu::with_items(app, &[&show_item, &quit_item])?;
+
+            let mut tray_builder = TrayIconBuilder::new()
+                .menu(&tray_menu)
+                .tooltip("Crysto — 本地优先的 AI 笔记库")
+                .show_menu_on_left_click(false)
+                .on_menu_event(|app, event| match event.id.as_ref() {
+                    "show" => {
+                        if let Some(win) = app.get_webview_window("main") {
+                            let _ = win.unminimize();
+                            let _ = win.show();
+                            let _ = win.set_focus();
+                        }
+                    }
+                    "quit" => {
+                        app.exit(0);
+                    }
+                    _ => {}
+                })
+                .on_tray_icon_event(|tray, event| {
+                    if let TrayIconEvent::Click {
+                        button: MouseButton::Left,
+                        button_state: MouseButtonState::Up,
+                        ..
+                    } = event
+                    {
+                        let app = tray.app_handle();
+                        if let Some(win) = app.get_webview_window("main") {
+                            let _ = win.unminimize();
+                            let _ = win.show();
+                            let _ = win.set_focus();
+                        }
+                    }
+                });
+
+            if let Some(icon) = app.default_window_icon().cloned() {
+                tray_builder = tray_builder.icon(icon);
+            }
+            tray_builder.build(app)?;
+
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -234,6 +344,7 @@ pub fn run() {
             read_note,
             search_notes,
             apply_note_change,
+            move_note,
             fetch_url_as_markdown,
             http_request,
             git_status,
@@ -243,6 +354,7 @@ pub fn run() {
             git_get_file_at_commit,
             git_restore_file,
             git_restore_vault,
+            list_system_fonts,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Crysto Tauri application");

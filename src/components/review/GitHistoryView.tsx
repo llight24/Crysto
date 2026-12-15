@@ -1,35 +1,19 @@
+import { useEffect, useMemo, useState } from "react";
 import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
-import {
-  AlertTriangle,
-  ArrowRight,
-  CalendarDays,
-  Camera,
   CheckCircle2,
-  ChevronDown,
-  FileText,
   GitBranch,
   GitCommitHorizontal,
   History,
   RotateCcw,
+  Shield,
+  Undo2,
 } from "lucide-react";
-import {
-  clampRightSidebarWidth,
-  useVaultStore,
-} from "../../store/useVaultStore";
+import { useVaultStore } from "../../store/useVaultStore";
 import { useSettingsStore } from "../../store/useSettingsStore";
 import { tauriApi } from "../../services/tauriApi";
 import type { GitCommitInfo } from "../../types/vault";
 import { RenderedMarkdownDiff } from "./RenderedMarkdownDiff";
-import { ResizeHandle } from "../ui/ResizeHandle";
 import { ScrollArea } from "../ui/ScrollArea";
-
-type DiffCompareMode = "commit_delta" | "vs_current";
 
 function formatDayGroupLabel(dateStr: string): {
   key: string;
@@ -45,7 +29,7 @@ function formatDayGroupLabel(dateStr: string): {
   const diffDays = Math.round(
     (today.getTime() - target.getTime()) / (24 * 60 * 60 * 1000)
   );
-  const md = `${date.getMonth() + 1} 月 ${date.getDate()} 日`;
+  const md = `${date.getMonth() + 1}月${date.getDate()}日`;
   const key = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
   if (diffDays === 0) return { key, label: `今天 · ${md}` };
   if (diffDays === 1) return { key, label: `昨天 · ${md}` };
@@ -61,30 +45,21 @@ function formatCommitTime(dateStr: string): string {
 function getFileBadgeTokens(status: string) {
   const letter = status.trim().toUpperCase().slice(0, 1) || "M";
   if (letter === "A") {
-    return { letter: "A", bg: "var(--add-bg)", fg: "var(--add-text)" };
+    return { letter: "A", fg: "var(--add-text)" };
   }
   if (letter === "D") {
-    return { letter: "D", bg: "var(--del-bg)", fg: "var(--del-text)" };
+    return { letter: "D", fg: "var(--del-text)" };
   }
-  return { letter: "M", bg: "var(--mod-bg)", fg: "var(--mod-text)" };
+  return { letter: "M", fg: "var(--mod-text)" };
 }
 
-export function GitHistoryView({
-  modeSwitcher,
-  sidebarOpen = true,
-}: {
-  modeSwitcher?: ReactNode;
-  sidebarOpen?: boolean;
-} = {}) {
-  const vaultPath = useSettingsStore((s) => s.settings.vaultPath);
+export function GitHistoryView() {
+  const { settings, gitAdvanced } = useSettingsStore();
+  const { vaultPath, autoGitCommit } = settings;
   const {
     gitStatus,
     gitCommits,
     gitFilterPath,
-    selectedNotePath,
-    rightSidebarWidth,
-    setRightSidebarWidth,
-    persistRightSidebarWidth,
     refreshGit,
     initGitRepo,
     createManualSnapshot,
@@ -96,15 +71,9 @@ export function GitHistoryView({
     null
   );
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
-  const [compareMode, setCompareMode] =
-    useState<DiffCompareMode>("commit_delta");
   const [leftContent, setLeftContent] = useState("");
   const [rightContent, setRightContent] = useState("");
   const [loadingDiff, setLoadingDiff] = useState(false);
-  const [collapsedDays, setCollapsedDays] = useState<Record<string, boolean>>(
-    {}
-  );
-
   const [snapshotMsg, setSnapshotMsg] = useState("");
   const [confirmAction, setConfirmAction] = useState<
     | null
@@ -113,7 +82,6 @@ export function GitHistoryView({
   >(null);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     refreshGit(gitFilterPath);
@@ -152,29 +120,20 @@ export function GitHistoryView({
             selectedCommit.hash,
             selectedFile
           )) ?? "";
-
-        if (compareMode === "commit_delta") {
-          const atParent =
-            (await tauriApi.gitGetFileAtCommit(
-              vaultPath,
-              `${selectedCommit.hash}^`,
-              selectedFile
-            )) ?? "";
-          if (!cancelled) {
-            setLeftContent(atParent);
-            setRightContent(atCommit);
-          }
-        } else {
-          let currentDisk = "";
-          try {
-            currentDisk = await tauriApi.readNote(vaultPath, selectedFile);
-          } catch {
-            currentDisk = "";
-          }
-          if (!cancelled) {
-            setLeftContent(atCommit);
-            setRightContent(currentDisk);
-          }
+        const atParent =
+          (await tauriApi.gitGetFileAtCommit(
+            vaultPath,
+            `${selectedCommit.hash}^`,
+            selectedFile
+          )) ?? "";
+        if (!cancelled) {
+          setLeftContent(atParent);
+          setRightContent(atCommit);
+        }
+      } catch {
+        if (!cancelled) {
+          setLeftContent("");
+          setRightContent("");
         }
       } finally {
         if (!cancelled) setLoadingDiff(false);
@@ -184,7 +143,7 @@ export function GitHistoryView({
     return () => {
       cancelled = true;
     };
-  }, [vaultPath, selectedCommit, selectedFile, compareMode]);
+  }, [vaultPath, selectedCommit, selectedFile]);
 
   const groupedCommits = useMemo(() => {
     const groups: Array<{
@@ -192,13 +151,16 @@ export function GitHistoryView({
       label: string;
       commits: GitCommitInfo[];
     }> = [];
-    const map = new Map<string, (typeof groups)[number]>();
+    const byKey = new Map<
+      string,
+      { key: string; label: string; commits: GitCommitInfo[] }
+    >();
     for (const c of gitCommits) {
       const { key, label } = formatDayGroupLabel(c.date);
-      let g = map.get(key);
+      let g = byKey.get(key);
       if (!g) {
         g = { key, label, commits: [] };
-        map.set(key, g);
+        byKey.set(key, g);
         groups.push(g);
       }
       g.commits.push(c);
@@ -206,39 +168,24 @@ export function GitHistoryView({
     return groups;
   }, [gitCommits]);
 
-  const parentCommitShort = useMemo(() => {
-    if (!selectedCommit) return null;
-    const idx = gitCommits.findIndex((c) => c.hash === selectedCommit.hash);
-    if (idx >= 0 && idx + 1 < gitCommits.length) {
-      return gitCommits[idx + 1].shortHash;
-    }
-    return "初始";
-  }, [gitCommits, selectedCommit]);
-
   const showToast = (msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast(null), 3500);
+    window.setTimeout(() => setToast(null), 3200);
   };
 
   const handleManualSnapshot = async () => {
-    if (busy) return;
     setBusy(true);
     try {
-      const hash = await createManualSnapshot(
-        snapshotMsg.trim() || "chore: manual vault snapshot"
-      );
+      const msg = snapshotMsg.trim() || "manual: snapshot";
+      const hash = await createManualSnapshot(msg);
       setSnapshotMsg("");
-      if (hash) {
-        showToast(`已创建快照提交 ${hash}`);
-      } else {
-        showToast("当前工作区没有未提交的变更");
-      }
+      showToast(hash ? `已创建快照 ${hash.slice(0, 7)}` : "工作区无新改动");
     } finally {
       setBusy(false);
     }
   };
 
-  const handleConfirmRestore = async () => {
+  const handleConfirmRollback = async () => {
     if (!confirmAction) return;
     setBusy(true);
     try {
@@ -248,13 +195,11 @@ export function GitHistoryView({
           confirmAction.path
         );
         showToast(
-          `已将 ${confirmAction.path} 无损回档至 ${confirmAction.commit.shortHash}`
+          `已将 ${confirmAction.path} 回档至 ${confirmAction.commit.shortHash}`
         );
       } else {
         await restoreVaultFromCommit(confirmAction.commit.hash);
-        showToast(
-          `已将整个笔记库无损回档至快照 ${confirmAction.commit.shortHash}`
-        );
+        showToast(`整库已回档至 ${confirmAction.commit.shortHash}`);
       }
       setConfirmAction(null);
     } finally {
@@ -262,449 +207,41 @@ export function GitHistoryView({
     }
   };
 
-  if (!vaultPath) {
-    return (
-      <div
-        className="relative flex flex-1 flex-col items-center justify-center p-6 pb-[88px] text-xs"
-        style={{ color: "var(--text-tertiary)" }}
-      >
-        <span>请先在左侧笔记库选择器或设置中选择本地 Markdown 笔记库文件夹。</span>
-        {modeSwitcher && (
-          <div className="pointer-events-auto absolute bottom-[18px] left-1/2 -translate-x-1/2 z-20">
-            {modeSwitcher}
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  if (gitStatus && !gitStatus.gitAvailable) {
-    return (
-      <div
-        className="relative flex flex-1 flex-col items-center justify-center gap-2 p-6 pb-[88px] text-xs text-center"
-        style={{ color: "var(--del-text)" }}
-      >
-        <p>未检测到系统 Git 命令，请安装 Git 并重启 Crysto 以启用版本回档功能。</p>
-        {modeSwitcher && (
-          <div className="pointer-events-auto absolute bottom-[18px] left-1/2 -translate-x-1/2 z-20">
-            {modeSwitcher}
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  if (gitStatus && !gitStatus.isRepo) {
-    return (
-      <div className="relative flex flex-1 flex-col items-center justify-center gap-3 p-6 pb-[88px] text-center">
-        <div
-          className="flex h-11 w-11 items-center justify-center rounded-xl border"
-          style={{
-            backgroundColor: "var(--accent-soft)",
-            borderColor: "var(--accent-line)",
-            color: "var(--accent-text)",
-          }}
-        >
-          <GitBranch className="h-5 w-5" />
-        </div>
-        <div className="text-[13px] font-semibold">
-          当前笔记库尚未启用 Git 版本控制
-        </div>
-        <p
-          className="max-w-sm text-xs leading-relaxed"
-          style={{ color: "var(--text-secondary)" }}
-        >
-          初始化 Git 仓库后，每次审阅接受变更都会自动创建带摘要的历史快照，支持随时对比历史 Diff 并一键无损回档单个文件或整个笔记库。
-        </p>
-        <button
-          type="button"
-          onClick={() => initGitRepo()}
-          className="flex items-center gap-1.5 rounded-[9px] px-4 py-2 text-xs font-medium text-white cursor-pointer"
-          style={{ backgroundColor: "var(--accent)" }}
-        >
-          <GitBranch className="h-3.5 w-3.5" />
-          <span>立即初始化 Git 仓库</span>
-        </button>
-        {modeSwitcher && (
-          <div className="pointer-events-auto absolute bottom-[18px] left-1/2 -translate-x-1/2 z-20">
-            {modeSwitcher}
-          </div>
-        )}
-      </div>
-    );
-  }
+  const vaultName = vaultPath
+    ? vaultPath.split(/[\\/]/).filter(Boolean).pop() || "Vault"
+    : "Vault";
+  const selectedCommitIdx = selectedCommit
+    ? gitCommits.findIndex((c) => c.hash === selectedCommit.hash)
+    : -1;
+  const prevCommitShort =
+    selectedCommitIdx >= 0 && selectedCommitIdx + 1 < gitCommits.length
+      ? gitCommits[selectedCommitIdx + 1].shortHash
+      : "root";
+  const rescuePrefix = gitAdvanced.rollbackBranchPrefix || "rescue/";
+  const branchLabel = `${gitStatus?.branch || "main"}${
+    selectedCommit ? ` · ${selectedCommit.shortHash}` : ""
+  }`;
 
   return (
-    <div ref={containerRef} className="flex flex-1 min-h-0 overflow-hidden">
-      {/* Left column: File Tabs (52px) + Compare Bar (62px) + Rendered Diff + Confirm Strip + Mode Bar (76px) + History Actions Status Bar (32px) */}
-      <div
-        className="flex flex-1 flex-col min-w-0 h-full overflow-hidden"
-        style={{ backgroundColor: "var(--bg-app)" }}
+    <>
+      {/* Left Pane: Commit Timeline & Manual Snapshot (exact Stitch 03_git_history) */}
+      <aside
+        className="crysto-island flex h-full w-full flex-col justify-between overflow-hidden select-none min-w-0"
+        style={{ padding: "var(--panel-pad)", gap: "var(--panel-gap)" }}
       >
-        {toast && (
-          <div
-            className="flex items-center gap-2 border-b px-4 py-1.5 text-[11px]"
-            style={{
-              backgroundColor: "var(--add-bg)",
-              borderColor: "var(--add-line)",
-              color: "var(--add-text)",
-            }}
-          >
-            <CheckCircle2 className="h-3.5 w-3.5" />
-            <span>{toast}</span>
-          </div>
-        )}
-
-        {/* File Tabs (52px, bg-input, pill tabs r=16, exact QU51k spec) */}
-        {selectedCommit && selectedCommit.files.length > 0 && (
-          <div
-            className="flex h-[52px] shrink-0 items-center gap-[6px] border-b px-[18px] select-none overflow-x-auto"
-            style={{
-              backgroundColor: "var(--bg-input)",
-              borderColor: "var(--border-default)",
-            }}
-          >
-            {selectedCommit.files.map((f) => {
-              const isActive = selectedFile === f.path;
-              const badge = getFileBadgeTokens(f.status);
-              return (
-                <button
-                  key={f.path}
-                  type="button"
-                  onClick={() => setSelectedFile(f.path)}
-                  className="flex h-[32px] shrink-0 items-center gap-[6px] rounded-[16px] border px-[11px] cursor-pointer transition-colors"
-                  style={{
-                    backgroundColor: isActive
-                      ? "var(--bg-surface)"
-                      : "transparent",
-                    borderColor: isActive
-                      ? "var(--border-default)"
-                      : "transparent",
-                    color: isActive
-                      ? "var(--text-primary)"
-                      : "var(--text-tertiary)",
-                  }}
-                >
-                  <span
-                    className="flex h-[13px] w-[13px] shrink-0 items-center justify-center rounded-[3px] font-mono text-[8.5px] font-semibold"
-                    style={{ backgroundColor: badge.bg, color: badge.fg }}
-                  >
-                    {badge.letter}
-                  </span>
-                  <span
-                    className={`max-w-[190px] truncate text-[12px] ${
-                      isActive ? "font-medium" : "font-normal"
-                    }`}
-                  >
-                    {f.path}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Compare Bar (62px, bg-app, exact QU51k spec) */}
-        {selectedCommit && (
-          <div
-            className="flex h-[62px] shrink-0 items-center justify-between gap-[10px] border-b px-[22px] select-none"
-            style={{
-              backgroundColor: "var(--bg-app)",
-              borderColor: "var(--border-subtle)",
-            }}
-          >
-            {/* Left: Compare Range */}
-            <div className="flex items-center gap-[4px] font-mono text-[11px] min-w-0 truncate">
-              <span style={{ color: "var(--text-tertiary)" }}>
-                {compareMode === "commit_delta"
-                  ? parentCommitShort
-                  : selectedCommit.shortHash}
-              </span>
-              <ArrowRight
-                className="h-[9px] w-[9px] shrink-0"
-                style={{ color: "var(--text-tertiary)" }}
-              />
-              <span style={{ color: "var(--accent-text)" }}>
-                {compareMode === "commit_delta"
-                  ? selectedCommit.shortHash
-                  : "当前磁盘"}
-              </span>
-              <span
-                className="truncate"
-                style={{ color: "var(--text-tertiary)" }}
-              >
-                · {selectedCommit.author} ·{" "}
-                {formatCommitTime(selectedCommit.date)}
-              </span>
-            </div>
-
-            {/* Center: Compare Toggle (--rail pill track) */}
-            <div
-              className="flex items-center gap-[1px] rounded-[10px] p-[3px] shrink-0"
-              style={{ backgroundColor: "var(--rail)" }}
-            >
-              <button
-                type="button"
-                aria-pressed={compareMode === "commit_delta"}
-                onClick={() => setCompareMode("commit_delta")}
-                className={`crysto-toolbar-toggle flex h-[26px] items-center rounded-[8px] px-[10px] text-[11px] cursor-pointer ${
-                  compareMode === "commit_delta" ? "font-medium" : "font-normal"
-                }`}
-              >
-                本次提交变化
-              </button>
-              <button
-                type="button"
-                aria-pressed={compareMode === "vs_current"}
-                onClick={() => setCompareMode("vs_current")}
-                className={`crysto-toolbar-toggle flex h-[26px] items-center rounded-[8px] px-[10px] text-[11px] cursor-pointer ${
-                  compareMode === "vs_current" ? "font-medium" : "font-normal"
-                }`}
-              >
-                对比当前磁盘
-              </button>
-            </div>
-
-            {/* Right: Diff Legend */}
-            <div className="flex items-center gap-[10px] shrink-0">
-              <div className="flex items-center gap-[4px]">
-                <span
-                  className="h-[8px] w-[8px] rounded-[2px] border"
-                  style={{
-                    backgroundColor: "var(--del-bg)",
-                    borderColor: "var(--mark-del)",
-                  }}
-                />
-                <span
-                  className="text-[11px]"
-                  style={{ color: "var(--text-tertiary)" }}
-                >
-                  删除
-                </span>
-              </div>
-              <div className="flex items-center gap-[4px]">
-                <span
-                  className="h-[8px] w-[8px] rounded-[2px] border"
-                  style={{
-                    backgroundColor: "var(--add-bg)",
-                    borderColor: "var(--mark-add)",
-                  }}
-                />
-                <span
-                  className="text-[11px]"
-                  style={{ color: "var(--text-tertiary)" }}
-                >
-                  新增
-                </span>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* History Diff (Rendered Markdown block diff, exact QU51k spec) */}
-        <div className="flex-1 min-h-0 overflow-hidden">
-          {!selectedCommit ? (
-            <div
-              className="flex h-full items-center justify-center text-xs"
-              style={{ color: "var(--text-tertiary)" }}
-            >
-              暂无 Git 提交记录
-            </div>
-          ) : !selectedFile ? (
-            <div
-              className="flex h-full items-center justify-center text-xs"
-              style={{ color: "var(--text-tertiary)" }}
-            >
-              该提交未包含 Markdown 文件变更
-            </div>
-          ) : loadingDiff ? (
-            <div
-              className="flex h-full items-center justify-center text-xs"
-              style={{ color: "var(--text-tertiary)" }}
-            >
-              正在加载历史差异…
-            </div>
-          ) : (
-            <RenderedMarkdownDiff
-              original={leftContent}
-              modified={rightContent}
-              mode="review"
-              sideBySide={false}
-              activeHunk={0}
-            />
-          )}
-        </div>
-
-        {/* Rollback Confirm Strip (exact QU51k spec) */}
-        {confirmAction && (
-          <div
-            className="flex items-center justify-between gap-[10px] border-t px-[16px] py-[14px] shrink-0"
-            style={{
-              backgroundColor: "var(--warn-soft)",
-              borderColor: "var(--warn-line)",
-            }}
-          >
-            <div className="flex items-center gap-[10px] min-w-0">
-              <AlertTriangle
-                className="h-[12px] w-[12px] shrink-0"
-                style={{ color: "var(--warn-text)" }}
-              />
-              <div className="flex flex-col gap-[2px] min-w-0">
-                <span
-                  className="text-[11px] font-semibold"
-                  style={{ color: "var(--warn-text)" }}
-                >
-                  {confirmAction.type === "file"
-                    ? `确认将「${confirmAction.path}」回档至快照 ${confirmAction.commit.shortHash}`
-                    : `整库回档至快照 ${confirmAction.commit.shortHash}`}
-                </span>
-                <span
-                  className="text-[11px] leading-[1.4]"
-                  style={{ color: "var(--warn-text)" }}
-                >
-                  当前未提交改动会先无损存档，并生成新的回档提交，可随时再切回。
-                </span>
-              </div>
-            </div>
-            <div className="flex items-center gap-[4px] shrink-0">
-              <button
-                type="button"
-                onClick={() => setConfirmAction(null)}
-                className="rounded-[4px] border px-[7px] py-[3px] text-[11px] cursor-pointer"
-                style={{
-                  borderColor: "var(--warn-line)",
-                  color: "var(--warn-text)",
-                }}
-              >
-                取消
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={handleConfirmRestore}
-                className="flex items-center gap-[3px] rounded-[4px] px-[7px] py-[3px] text-[11px] font-semibold cursor-pointer disabled:opacity-50"
-                style={{
-                  backgroundColor: "var(--mark-warn)",
-                  color: "#1A1508",
-                }}
-              >
-                <RotateCcw className="h-[9px] w-[9px]" />
-                <span>{busy ? "回档中…" : "确认回档"}</span>
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Bottom Mode Bar (76px, centered Mode Segmented pill, exact QU51k spec) */}
-        {modeSwitcher && (
-          <div
-            className="flex h-[76px] shrink-0 items-center justify-center px-[18px] overflow-hidden"
-            style={{ backgroundColor: "var(--bg-app)" }}
-          >
-            {modeSwitcher}
-          </div>
-        )}
-
-        {/* Bottom 32px History Actions Status Bar (aligned with right 32px branch bar, exact QU51k spec) */}
-        <footer
-          className="flex h-[32px] shrink-0 items-center justify-between gap-[10px] border-t px-[18px] whitespace-nowrap overflow-hidden select-none"
-          style={{
-            backgroundColor: "var(--bg-panel)",
-            borderColor: "var(--border-subtle)",
-          }}
-        >
-          <div
-            className="flex items-center gap-[4px] font-mono text-[11px] min-w-0"
-            style={{ color: "var(--text-tertiary)" }}
-          >
-            <FileText className="h-[10px] w-[10px] shrink-0" />
-            <span className="truncate">
-              {selectedFile || "未选择文件"}
-            </span>
-          </div>
-
-          {selectedCommit && (
-            <div className="flex items-center gap-[10px] shrink-0">
-              {selectedFile && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setConfirmAction({
-                      type: "file",
-                      commit: selectedCommit,
-                      path: selectedFile,
-                    })
-                  }
-                  className="flex h-[20px] items-center gap-[3px] rounded-[3px] px-[5px] py-[1px] font-mono text-[11px] font-medium cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
-                  style={{ color: "var(--text-secondary)" }}
-                >
-                  <RotateCcw className="h-[10px] w-[10px]" />
-                  <span>回档此文件</span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() =>
-                  setConfirmAction({
-                    type: "vault",
-                    commit: selectedCommit,
-                  })
-                }
-                className="flex h-[20px] items-center gap-[3px] rounded-[3px] px-[5px] py-[1px] font-mono text-[11px] font-medium cursor-pointer transition-opacity hover:opacity-90"
-                style={{
-                  backgroundColor: "var(--warn-soft)",
-                  color: "var(--warn-text)",
-                }}
-              >
-                <RotateCcw className="h-[10px] w-[10px]" />
-                <span>整库回档</span>
-              </button>
-            </div>
-          )}
-        </footer>
-      </div>
-
-      {sidebarOpen && (
-        <>
-          {/* Resizable hairline between History Detail (left) & Commit Column (right) */}
-          <ResizeHandle
-            onResize={(dx) => {
-              const totalW =
-                containerRef.current?.getBoundingClientRect().width ?? 0;
-              setRightSidebarWidth((prev) =>
-                clampRightSidebarWidth(prev - dx, totalW)
-              );
-            }}
-            onResizeEnd={persistRightSidebarWidth}
-            ariaLabel="调整 Git 提交时间线宽度"
-          />
-
-          {/* Right column: Commit Column (338px, bg-rail, exact QU51k spec) */}
-          <aside
-        className="flex shrink-0 flex-col h-full overflow-hidden border-l select-none"
-        style={{
-          width: `${rightSidebarWidth}px`,
-          backgroundColor: "var(--rail)",
-          borderLeftColor: "var(--border-subtle)",
-        }}
-      >
-        {/* Manual Snapshot Strip (p=10 12, single 32px input + 32px button row) */}
         <div
-          className="flex items-center gap-[6px] border-b px-[12px] py-[10px] shrink-0"
-          style={{ borderColor: "var(--border-subtle)" }}
+          className="flex flex-1 min-h-0 flex-col"
+          style={{ gap: "var(--panel-gap)" }}
         >
+          {/* Manual Snapshot Composer */}
           <div
-            className="flex h-[32px] flex-1 min-w-0 items-center gap-[6px] rounded-[6px] border px-[9px]"
+            className="flex shrink-0 flex-col gap-[10px] rounded-[16px] border p-[16px]"
             style={{
-              backgroundColor: "var(--bg-input)",
+              backgroundColor: "var(--bg-panel)",
               borderColor: "var(--border-default)",
+              boxShadow: "var(--shadow-island)",
             }}
           >
-            <Camera
-              className="h-[13px] w-[13px] shrink-0"
-              style={{ color: "var(--text-tertiary)" }}
-            />
             <input
               type="text"
               value={snapshotMsg}
@@ -712,265 +249,498 @@ export function GitHistoryView({
               onKeyDown={(e) => {
                 if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
                   e.preventDefault();
-                  handleManualSnapshot();
+                  void handleManualSnapshot();
                 }
               }}
+              aria-label="输入存档备注"
               placeholder="输入存档备注…"
-              className="flex-1 min-w-0 bg-transparent text-[12px] outline-none"
-              style={{ color: "var(--text-primary)" }}
-            />
-            <span
-              className="rounded-[4px] border px-[5px] py-[1px] font-mono text-[8.5px] shrink-0"
+              className="w-full rounded-[12px] border px-[14px] py-[9px] text-[13px] leading-[18px] outline-none transition-colors focus:border-[var(--accent)]"
               style={{
                 backgroundColor: "var(--bg-surface)",
-                borderColor: "var(--border-subtle)",
-                color: "var(--text-tertiary)",
+                borderColor: "var(--border-default)",
+                color: "var(--text-primary)",
               }}
-            >
-              ⌘⏎
-            </span>
-          </div>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={handleManualSnapshot}
-            className="flex h-[32px] shrink-0 items-center gap-[4px] rounded-[7px] px-[11px] text-[11px] font-semibold text-white cursor-pointer transition-opacity hover:opacity-95 disabled:opacity-50"
-            style={{ backgroundColor: "var(--accent)" }}
-          >
-            <Camera className="h-[10px] w-[10px]" />
-            <span>存档</span>
-          </button>
-        </div>
-
-        {/* History Filter (p=12 16, gap=3, rounded-full pills) */}
-        <div className="flex items-center gap-[3px] px-[16px] py-[12px] shrink-0">
-          <button
-            type="button"
-            onClick={() => refreshGit(null)}
-            className={`flex h-[22px] items-center rounded-full border px-[8px] text-[11px] cursor-pointer transition-colors ${
-              !gitFilterPath ? "font-medium" : "font-normal"
-            }`}
-            style={{
-              backgroundColor: !gitFilterPath
-                ? "var(--bg-elevated)"
-                : "transparent",
-              borderColor: !gitFilterPath
-                ? "var(--border-default)"
-                : "transparent",
-              color: !gitFilterPath
-                ? "var(--text-primary)"
-                : "var(--text-tertiary)",
-            }}
-          >
-            整库历史
-          </button>
-          <button
-            type="button"
-            disabled={!selectedNotePath}
-            onClick={() => selectedNotePath && refreshGit(selectedNotePath)}
-            className={`flex h-[22px] items-center rounded-full border px-[8px] text-[11px] cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
-              gitFilterPath ? "font-medium" : "font-normal"
-            }`}
-            style={{
-              backgroundColor: gitFilterPath
-                ? "var(--bg-elevated)"
-                : "transparent",
-              borderColor: gitFilterPath
-                ? "var(--border-default)"
-                : "transparent",
-              color: gitFilterPath
-                ? "var(--text-primary)"
-                : "var(--text-tertiary)",
-            }}
-          >
-            仅当前文件
-          </button>
-        </div>
-
-        {/* Commit List (grouped by day, p=0 12, gap=4, exact QU51k spec) */}
-        <ScrollArea
-          className="flex-1"
-          viewportClassName="px-[12px] pb-3 flex flex-col gap-[4px]"
-        >
-          {groupedCommits.length === 0 ? (
-            <div
-              className="px-2 py-8 text-center text-[11px]"
-              style={{ color: "var(--text-tertiary)" }}
-            >
-              暂无提交记录
+            />
+            <div className="flex items-center justify-between gap-[8px]">
+              <span
+                className="text-[11px] leading-[16px]"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                手动创建 Git 快照
+              </span>
+              <button
+                type="button"
+                disabled={busy || !gitStatus?.isRepo}
+                onClick={handleManualSnapshot}
+                className="inline-flex items-center gap-[6px] rounded-[12px] px-[14px] py-[5px] text-[11px] leading-[16px] font-medium text-white cursor-pointer transition-opacity hover:opacity-92 disabled:opacity-50"
+                style={{
+                  backgroundColor: "var(--accent)",
+                  boxShadow: "var(--shadow-island)",
+                }}
+              >
+                <span>存档</span>
+                <kbd className="font-mono text-[11px]">Ctrl+⏎</kbd>
+              </button>
             </div>
-          ) : (
-            groupedCommits.map((group) => {
-              const isCollapsed = Boolean(collapsedDays[group.key]);
-              return (
-                <div key={group.key} className="flex flex-col gap-[4px]">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setCollapsedDays((prev) => ({
-                        ...prev,
-                        [group.key]: !prev[group.key],
-                      }))
-                    }
-                    className="flex h-[36px] w-full items-center gap-[6px] rounded-[8px] px-[6px] text-left cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
-                  >
-                    <ChevronDown
-                      className={`h-[12px] w-[12px] shrink-0 transition-transform ${
-                        isCollapsed ? "-rotate-90" : ""
-                      }`}
-                      style={{ color: "var(--text-tertiary)" }}
-                    />
-                    <CalendarDays
-                      className="h-[14px] w-[14px] shrink-0"
-                      style={{ color: "var(--text-tertiary)" }}
-                    />
+          </div>
+
+          {/* Commit Timeline */}
+          <ScrollArea
+            className="flex-1 min-h-0"
+            viewportClassName="flex flex-col gap-[20px]"
+          >
+            {!gitStatus?.isRepo ? (
+              <div className="flex flex-col items-center gap-[12px] py-[28px] text-center">
+                <GitBranch
+                  className="h-[22px] w-[22px]"
+                  style={{ color: "var(--text-tertiary)" }}
+                />
+                <span
+                  className="text-[12px]"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  当前笔记库尚未初始化 Git 仓库
+                </span>
+                <button
+                  type="button"
+                  onClick={() => initGitRepo()}
+                  className="rounded-[12px] px-[14px] py-[6px] text-[12px] font-medium text-white cursor-pointer"
+                  style={{ backgroundColor: "var(--accent)" }}
+                >
+                  立即初始化 Git
+                </button>
+              </div>
+            ) : groupedCommits.length === 0 ? (
+              <div
+                className="px-[8px] py-[20px] text-[12px]"
+                style={{ color: "var(--text-tertiary)" }}
+              >
+                暂无提交历史，可在上方创建第一个快照
+              </div>
+            ) : (
+              groupedCommits.map((group) => (
+                <div key={group.key} className="flex flex-col gap-[10px]">
+                  <div className="flex items-center justify-between px-[6px]">
                     <span
-                      className="flex-1 truncate text-[13px] font-medium"
+                      className="text-[11px] leading-[16px]"
                       style={{ color: "var(--text-secondary)" }}
                     >
                       {group.label}
                     </span>
                     <span
-                      className="text-[11px] shrink-0"
+                      className="font-mono text-[11px] leading-[16px] font-medium tabular-nums"
                       style={{ color: "var(--text-tertiary)" }}
                     >
                       {group.commits.length}
                     </span>
-                  </button>
+                  </div>
 
-                  {!isCollapsed &&
-                    group.commits.map((commit) => {
-                      const isSelected = selectedCommit?.hash === commit.hash;
-                      const timeStr = formatCommitTime(commit.date);
-
-                      if (isSelected) {
-                        return (
-                          <div
-                            key={commit.hash}
-                            className="flex flex-col gap-[10px] rounded-[10px] border py-[12px] pr-[8px] pl-[14px]"
+                  {group.commits.map((commit) => {
+                    const active = selectedCommit?.hash === commit.hash;
+                    return (
+                      <button
+                        key={commit.hash}
+                        type="button"
+                        onClick={() => {
+                          setSelectedCommit(commit);
+                          setSelectedFile(commit.files[0]?.path ?? null);
+                        }}
+                        className="flex w-full flex-col gap-[6px] rounded-[16px] border p-[16px] text-left cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
+                        style={{
+                          backgroundColor: active
+                            ? "var(--mod-bg)"
+                            : "var(--bg-surface)",
+                          borderColor: active
+                            ? "var(--accent)"
+                            : "var(--border-default)",
+                          boxShadow: "var(--shadow-island)",
+                        }}
+                      >
+                        <div className="flex items-center justify-between gap-[10px]">
+                          <span
+                            className="rounded-[8px] px-[10px] py-[3px] font-mono text-[11px] leading-[16px] font-medium"
                             style={{
-                              backgroundColor: "var(--bg-app)",
-                              borderColor: "var(--border-subtle)",
+                              backgroundColor: active
+                                ? "var(--bg-surface)"
+                                : "var(--bg-panel)",
+                              color: active
+                                ? "var(--accent-text)"
+                                : "var(--text-secondary)",
                             }}
                           >
-                            <div className="flex items-start gap-[8px]">
-                              <GitCommitHorizontal
-                                className="mt-[2px] h-[15px] w-[15px] shrink-0"
-                                style={{ color: "var(--accent)" }}
-                              />
-                              <span
-                                className="flex-1 text-[12px] font-semibold leading-[1.55] break-words"
-                                style={{ color: "var(--text-primary)" }}
-                              >
-                                {commit.message}
-                              </span>
-                              <span
-                                className="shrink-0 font-mono text-[11px]"
-                                style={{ color: "var(--text-tertiary)" }}
-                              >
-                                {timeStr}
-                              </span>
-                            </div>
-
-                            {commit.files.length > 0 && (
-                              <div className="flex flex-col gap-[9px] pl-[23px] pb-[1px]">
-                                {commit.files.map((f) => {
-                                  const badge = getFileBadgeTokens(f.status);
-                                  const isFileActive = selectedFile === f.path;
-                                  return (
-                                    <button
-                                      key={f.path}
-                                      type="button"
-                                      onClick={() => setSelectedFile(f.path)}
-                                      className="flex w-full items-center gap-[6px] text-left cursor-pointer hover:opacity-85"
-                                    >
-                                      <span
-                                        className="flex h-[14px] w-[14px] shrink-0 items-center justify-center rounded-[4px] font-mono text-[8px] font-semibold"
-                                        style={{
-                                          backgroundColor: badge.bg,
-                                          color: badge.fg,
-                                        }}
-                                      >
-                                        {badge.letter}
-                                      </span>
-                                      <span
-                                        className={`flex-1 truncate text-[11.5px] ${
-                                          isFileActive
-                                            ? "font-medium"
-                                            : "font-normal"
-                                        }`}
-                                        style={{
-                                          color: isFileActive
-                                            ? "var(--text-primary)"
-                                            : "var(--text-secondary)",
-                                        }}
-                                      >
-                                        {f.path}
-                                      </span>
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      }
-
-                      return (
-                        <button
-                          key={commit.hash}
-                          type="button"
-                          onClick={() => {
-                            setSelectedCommit(commit);
-                            setSelectedFile(commit.files[0]?.path ?? null);
-                          }}
-                          className="flex w-full items-center gap-[8px] rounded-[10px] py-[10px] pr-[8px] pl-[18px] text-left cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
+                            {commit.shortHash}
+                          </span>
+                          <span
+                            className="font-mono text-[11px] leading-[16px] font-medium tabular-nums"
+                            style={{ color: "var(--text-tertiary)" }}
+                          >
+                            {formatCommitTime(commit.date)}
+                          </span>
+                        </div>
+                        <span
+                          className="line-clamp-2 text-[13px] leading-[18px] font-medium"
+                          style={{ color: "var(--text-primary)" }}
                         >
-                          <History
-                            className="h-[15px] w-[15px] shrink-0"
-                            style={{ color: "var(--text-tertiary)" }}
-                          />
-                          <span
-                            className="flex-1 truncate text-[13px] leading-[1.55]"
-                            style={{ color: "var(--text-secondary)" }}
-                          >
-                            {commit.message}
-                          </span>
-                          <span
-                            className="shrink-0 font-mono text-[11px]"
-                            style={{ color: "var(--text-tertiary)" }}
-                          >
-                            {timeStr}
-                          </span>
-                        </button>
-                      );
-                    })}
+                          {commit.message}
+                        </span>
+                        <span
+                          className="text-[11px] leading-[16px]"
+                          style={{ color: "var(--text-secondary)" }}
+                        >
+                          {commit.author || "Crysto"} · {commit.files.length} 个文件
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
-              );
-            })
-          )}
-        </ScrollArea>
+              ))
+            )}
+          </ScrollArea>
+        </div>
 
-        {/* Bottom 32px Branch Status Bar (aligned with left 32px History Actions bar, exact QU51k) */}
+        {/* Repo Summary Footer */}
         <div
-          className="flex h-[32px] shrink-0 items-center gap-[4px] border-t px-[18px] font-mono text-[11px] select-none"
-          style={{
-            backgroundColor: "var(--bg-panel)",
-            borderColor: "var(--border-subtle)",
-            color: "var(--text-tertiary)",
-          }}
+          className="flex shrink-0 items-center justify-between border-t pt-[14px] px-[4px]"
+          style={{ borderColor: "var(--border-subtle)" }}
         >
-          <GitBranch
-            className="h-[10px] w-[10px] shrink-0"
-            aria-hidden="true"
-          />
-          <span className="truncate">
-            {gitStatus?.branch || "main"} · {gitCommits.length} 次提交
+          <span
+            className="truncate font-mono text-[11px] leading-[16px] font-medium"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            {vaultName}/.git
+          </span>
+          <span
+            className="shrink-0 font-mono text-[11px] leading-[16px] font-medium tabular-nums"
+            style={{ color: "var(--text-tertiary)" }}
+          >
+            {gitCommits.length} 次提交
           </span>
         </div>
       </aside>
-        </>
-      )}
-    </div>
+
+      {/* Right Pane: Commit Diff & Rollback Workbench (exact Stitch 03_git_history) */}
+      <main className="crysto-island relative flex h-full w-full flex-col justify-between overflow-hidden min-w-0">
+        {!selectedCommit ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-[12px] p-[36px] text-center">
+            <div
+              className="flex h-[52px] w-[52px] items-center justify-center rounded-[16px] border"
+              style={{
+                backgroundColor: "var(--bg-panel)",
+                borderColor: "var(--border-default)",
+                color: "var(--accent)",
+              }}
+            >
+              <History className="h-[22px] w-[22px]" aria-hidden="true" />
+            </div>
+            <span
+              className="text-[16px] font-semibold"
+              style={{ color: "var(--text-primary)" }}
+            >
+              选择一条历史提交查看变更与回档
+            </span>
+          </div>
+        ) : (
+          <div className="flex flex-1 min-h-0 flex-col">
+            {/* Commit Header */}
+            <div
+              className="flex flex-wrap shrink-0 items-center justify-between gap-[12px] border-b select-none"
+              style={{
+                borderColor: "var(--border-subtle)",
+                padding: "var(--reader-header-py) var(--reader-header-px)",
+              }}
+            >
+              <div className="flex items-center gap-[10px] min-w-0">
+                <GitCommitHorizontal
+                  className="h-[18px] w-[18px] shrink-0"
+                  style={{ color: "var(--accent)" }}
+                  aria-hidden="true"
+                />
+                <span
+                  className="font-mono text-[12px] leading-[19px]"
+                  style={{ color: "var(--text-primary)" }}
+                >
+                  {prevCommitShort} → {selectedCommit.shortHash}
+                </span>
+                <span
+                  className="text-[11px] leading-[16px]"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  {selectedCommit.author || "Crysto"} ·{" "}
+                  {formatCommitTime(selectedCommit.date)}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-[10px] shrink-0">
+                <button
+                  type="button"
+                  disabled={!selectedFile || busy}
+                  onClick={() =>
+                    selectedFile &&
+                    setConfirmAction({
+                      type: "file",
+                      commit: selectedCommit,
+                      path: selectedFile,
+                    })
+                  }
+                  className="inline-flex items-center gap-[6px] rounded-[12px] border px-[16px] py-[6px] text-[13px] leading-[18px] font-medium cursor-pointer transition-colors hover:bg-[var(--bg-hover)] disabled:opacity-45"
+                  style={{
+                    backgroundColor: "var(--bg-surface)",
+                    borderColor: "var(--border-default)",
+                    color: "var(--text-primary)",
+                    boxShadow: "var(--shadow-island)",
+                  }}
+                >
+                  <Undo2 className="h-[15px] w-[15px]" aria-hidden="true" />
+                  <span>回档此文件</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() =>
+                    setConfirmAction({ type: "vault", commit: selectedCommit })
+                  }
+                  className="inline-flex items-center gap-[6px] rounded-[12px] border px-[16px] py-[6px] text-[13px] leading-[18px] font-medium cursor-pointer transition-colors hover:bg-[var(--bg-hover)] disabled:opacity-45"
+                  style={{
+                    backgroundColor: "var(--del-bg)",
+                    borderColor: "var(--del-line)",
+                    color: "var(--del-text)",
+                    boxShadow: "var(--shadow-island)",
+                  }}
+                >
+                  <RotateCcw className="h-[15px] w-[15px]" aria-hidden="true" />
+                  <span>整库回档</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Rollback Safety Banner + File Tabs + Diff Canvas */}
+            <div
+              className="flex-1 min-h-0 overflow-y-auto flex flex-col"
+              style={{
+                padding: "var(--panel-pad) var(--reader-header-px)",
+                gap: "var(--panel-gap)",
+              }}
+            >
+              {/* Rescue Branch Safety Notice */}
+              <div
+                className="flex flex-wrap items-center justify-between gap-[14px] rounded-[16px] border px-[20px] py-[14px]"
+                style={{
+                  backgroundColor: "var(--warn-bg)",
+                  borderColor: "var(--border-default)",
+                  boxShadow: "var(--shadow-island)",
+                }}
+              >
+                <div className="flex items-center gap-[10px]">
+                  <Shield
+                    className="h-[18px] w-[18px] shrink-0"
+                    style={{ color: "var(--warn-text)" }}
+                    aria-hidden="true"
+                  />
+                  <span
+                    className="text-[13px] leading-[18px] font-medium"
+                    style={{ color: "var(--warn-text)" }}
+                  >
+                    整库回档会覆盖 {selectedCommit.files.length} 个文件 ·
+                    当前改动会先无损存入 {rescuePrefix} 分支
+                  </span>
+                </div>
+                <span
+                  className="font-mono text-[11px] leading-[16px] font-medium shrink-0"
+                  style={{ color: "var(--warn-text)" }}
+                >
+                  {rescuePrefix}
+                  {selectedCommit.shortHash}
+                </span>
+              </div>
+
+              {/* Changed File Tabs */}
+              {selectedCommit.files.length > 0 && (
+                <div
+                  role="tablist"
+                  aria-label="本次提交变更文件"
+                  className="flex flex-wrap items-center gap-[10px]"
+                >
+                  {selectedCommit.files.map((f) => {
+                    const active = selectedFile === f.path;
+                    const badge = getFileBadgeTokens(f.status);
+                    return (
+                      <button
+                        key={f.path}
+                        role="tab"
+                        type="button"
+                        aria-selected={active}
+                        onClick={() => setSelectedFile(f.path)}
+                        className="inline-flex items-center gap-[8px] rounded-full border px-[14px] py-[5px] font-mono text-[11px] leading-[16px] font-medium cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
+                        style={{
+                          backgroundColor: active
+                            ? "var(--mod-bg)"
+                            : "var(--bg-surface)",
+                          borderColor: active
+                            ? "var(--accent)"
+                            : "var(--border-default)",
+                          color: active
+                            ? "var(--text-primary)"
+                            : "var(--text-secondary)",
+                          boxShadow: "var(--shadow-island)",
+                        }}
+                      >
+                        <span style={{ color: badge.fg }}>{badge.letter}</span>
+                        <span>{f.path}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Diff Content */}
+              <div className="max-w-3xl flex flex-col gap-[16px]">
+                {loadingDiff ? (
+                  <div
+                    className="py-[24px] text-[13px]"
+                    style={{ color: "var(--text-tertiary)" }}
+                  >
+                    正在读取历史差异…
+                  </div>
+                ) : selectedFile ? (
+                  <RenderedMarkdownDiff
+                    original={leftContent}
+                    modified={rightContent}
+                    mode="review"
+                    sideBySide={false}
+                    activeHunk={0}
+                  />
+                ) : (
+                  <div
+                    className="py-[24px] text-[13px]"
+                    style={{ color: "var(--text-tertiary)" }}
+                  >
+                    该提交没有可展示的文件差异
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Inline Confirmation Toast / Bar */}
+        {confirmAction && (
+          <div
+            className="mx-[20px] mb-[10px] flex items-center justify-between gap-[12px] rounded-[16px] border px-[18px] py-[12px]"
+            style={{
+              backgroundColor: "var(--del-bg)",
+              borderColor: "var(--del-line)",
+            }}
+          >
+            <span
+              className="text-[13px] font-medium"
+              style={{ color: "var(--del-text)" }}
+            >
+              {confirmAction.type === "file"
+                ? `确认将 ${confirmAction.path} 回档至 ${confirmAction.commit.shortHash}？`
+                : `确认将整个笔记库回档至 ${confirmAction.commit.shortHash}？当前状态会先自动存档。`}
+            </span>
+            <div className="flex items-center gap-[8px] shrink-0">
+              <button
+                type="button"
+                onClick={() => setConfirmAction(null)}
+                className="rounded-[10px] border px-[12px] py-[5px] text-[12px] cursor-pointer"
+                style={{
+                  backgroundColor: "var(--bg-surface)",
+                  borderColor: "var(--border-default)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={handleConfirmRollback}
+                className="rounded-[10px] px-[12px] py-[5px] text-[12px] font-medium text-white cursor-pointer disabled:opacity-50"
+                style={{ backgroundColor: "var(--mark-del)" }}
+              >
+                确认回档
+              </button>
+            </div>
+          </div>
+        )}
+
+        {toast && (
+          <div
+            className="absolute bottom-[56px] right-[24px] z-30 inline-flex items-center gap-[8px] rounded-full border px-[14px] py-[8px] text-[12px] font-medium"
+            style={{
+              backgroundColor: "var(--add-bg)",
+              borderColor: "var(--add-line)",
+              color: "var(--add-text)",
+              boxShadow: "var(--shadow-popover)",
+            }}
+          >
+            <CheckCircle2 className="h-[14px] w-[14px]" />
+            <span>{toast}</span>
+          </div>
+        )}
+
+        {/* Floating Bottom Status Bar */}
+        <footer
+          className="flex shrink-0 items-center justify-between gap-[10px] select-none"
+          style={{
+            paddingLeft: "var(--statusbar-px)",
+            paddingRight: "var(--statusbar-px)",
+            paddingTop: "var(--statusbar-py)",
+            paddingBottom: "var(--statusbar-inset)",
+          }}
+        >
+          <div className="flex items-center gap-[10px] shrink-0">
+            <div
+              className="inline-flex items-center gap-[6px] rounded-full border px-[10px] py-[4px] shrink-0"
+              style={{
+                backgroundColor: "var(--add-bg)",
+                borderColor: "var(--add-line)",
+                boxShadow: "var(--shadow-island)",
+              }}
+            >
+              <span
+                className="inline-block h-[8px] w-[8px] rounded-full"
+                style={{ backgroundColor: "var(--mark-add)" }}
+              />
+              <span
+                className="font-mono text-[11px] leading-[16px] font-medium tabular-nums"
+                style={{ color: "var(--add-text)" }}
+              >
+                {branchLabel}
+              </span>
+            </div>
+            <span
+              className="font-mono text-[11px] leading-[16px] font-medium tabular-nums"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              {selectedCommit
+                ? `${selectedCommit.files.length} 个文件已变更`
+                : "Git 历史就绪"}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-[10px] shrink-0">
+            <span
+              className="font-mono text-[11px] leading-[16px] font-medium"
+              style={{ color: "var(--text-tertiary)" }}
+            >
+              UTF-8 · LF · Markdown
+            </span>
+            <span
+              className="text-[11px] leading-[16px]"
+              style={{
+                color: autoGitCommit
+                  ? "var(--add-text)"
+                  : "var(--text-tertiary)",
+              }}
+            >
+              {autoGitCommit ? "自动快照已开启" : "手动快照模式"}
+            </span>
+          </div>
+        </footer>
+      </main>
+    </>
   );
 }

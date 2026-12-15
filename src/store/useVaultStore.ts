@@ -71,6 +71,7 @@ interface VaultState {
   setRightPanelCollapsed: (collapsed: boolean) => void;
   toggleFavoriteNote: (relPath: string) => void;
   createNewNote: (relPath: string) => Promise<void>;
+  moveNote: (fromRelPath: string, targetDirRelPath: string) => Promise<string | null>;
 
   openNote: (relPath: string) => Promise<void>;
   setSelectedNoteContent: (content: string) => void;
@@ -298,6 +299,49 @@ export const useVaultStore = create<VaultState>((set, get) => ({
     });
     await get().refreshVault(vaultPath);
     await get().openNote(clean);
+  },
+
+  moveNote: async (fromRelPath: string, targetDirRelPath: string) => {
+    const { vaultPath, autoGitCommit } = useSettingsStore.getState().settings;
+    if (!vaultPath) return null;
+
+    const fileName = fromRelPath.split("/").pop();
+    if (!fileName) return null;
+
+    const cleanDir = targetDirRelPath.replace(/^\/+|\/+$/g, "");
+    const toRelPath = cleanDir ? `${cleanDir}/${fileName}` : fileName;
+    if (toRelPath === fromRelPath) return null;
+
+    // Flush unsaved edits before moving the active note
+    if (get().selectedNotePath === fromRelPath && get().selectedNoteDirty) {
+      await get().saveSelectedNote();
+    }
+
+    const movedPath = await tauriApi.moveNote({
+      vaultPath,
+      fromRelPath,
+      toRelPath,
+      autoCommit: autoGitCommit,
+    });
+
+    // Keep favoriteNotes & active selectedNotePath in sync
+    const favs = get().favoriteNotes;
+    if (favs.includes(fromRelPath)) {
+      const nextFavs = favs.map((p) => (p === fromRelPath ? movedPath : p));
+      try {
+        localStorage.setItem("crysto:favorites", JSON.stringify(nextFavs));
+      } catch {
+        // ignore
+      }
+      set({ favoriteNotes: nextFavs });
+    }
+
+    if (get().selectedNotePath === fromRelPath) {
+      set({ selectedNotePath: movedPath });
+    }
+
+    await get().refreshVault(vaultPath);
+    return movedPath;
   },
 
   openNote: async (relPath: string) => {

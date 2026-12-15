@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { ChevronRight, Loader2, Sparkles } from "lucide-react";
@@ -8,7 +8,8 @@ import { AttachmentChips } from "./AttachmentChips";
 import { ScrollArea } from "../ui/ScrollArea";
 
 export function MessageList() {
-  const { messages, isSending, progressText } = useChatStore();
+  const { activeConversationId, messages, isSending, progressText } =
+    useChatStore();
   const {
     pendingChanges,
     activeChangeId,
@@ -19,9 +20,31 @@ export function MessageList() {
   } = useVaultStore();
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages.length, isSending, progressText]);
+  const previousConvId = useRef<string | null>(null);
+  const previousCount = useRef(0);
+
+  useLayoutEffect(() => {
+    const sameConversation =
+      activeConversationId !== null &&
+      previousConvId.current === activeConversationId;
+    const isIncrementalAppend =
+      sameConversation &&
+      previousCount.current > 0 &&
+      messages.length > previousCount.current;
+
+    previousConvId.current = activeConversationId;
+    previousCount.current = messages.length;
+
+    if (messages.length === 0 && !isSending) return;
+
+    const smooth =
+      isIncrementalAppend &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    bottomRef.current?.scrollIntoView({
+      behavior: smooth ? "smooth" : "instant",
+      block: "end",
+    });
+  }, [activeConversationId, messages.length, isSending]);
 
   const handleOpenChange = (changeId: string, path: string) => {
     setRightPanelCollapsed(false);
@@ -61,7 +84,7 @@ export function MessageList() {
   return (
     <ScrollArea
       className="flex-1"
-      viewportClassName="px-[22px] py-[20px] flex flex-col gap-[24px]"
+      viewportClassName="px-[20px] py-[20px] flex flex-col gap-[24px]"
     >
       {messages.map((msg) => {
         const isUser = msg.role === "user";
@@ -74,28 +97,22 @@ export function MessageList() {
           return (
             <div
               key={msg.id}
-              className="flex w-full flex-col gap-[10px] rounded-[16px] px-[16px] py-[14px]"
-              style={{ backgroundColor: "var(--bg-panel)" }}
+              className="flex w-full flex-col gap-[12px] rounded-[16px] border p-[16px]"
+              style={{
+                backgroundColor: "var(--bg-panel)",
+                borderColor: "var(--border-default)",
+                boxShadow: "var(--shadow-island)",
+              }}
             >
-              <div className="flex items-center gap-[6px]">
-                <div
-                  className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] border text-[11px] font-semibold"
-                  style={{
-                    backgroundColor: "var(--bg-elevated)",
-                    borderColor: "var(--border-default)",
-                    color: "var(--text-secondary)",
-                  }}
-                >
-                  你
-                </div>
+              <div className="flex items-center justify-between gap-[8px]">
                 <span
-                  className="text-[14px] font-medium"
-                  style={{ color: "var(--text-primary)" }}
+                  className="text-[11px] font-medium"
+                  style={{ color: "var(--text-secondary)" }}
                 >
                   你
                 </span>
                 <span
-                  className="font-mono text-[11px]"
+                  className="font-mono text-[11px] tabular-nums"
                   style={{ color: "var(--text-tertiary)" }}
                 >
                   {timeStr}
@@ -119,26 +136,19 @@ export function MessageList() {
         }
 
         return (
-          <div key={msg.id} className="flex w-full flex-col gap-[11px]">
-            {/* AI Meta (22x22 gradient avatar + Crysto + time, exact Crysto 2.0) */}
-            <div className="flex items-center gap-[6px]">
-              <div
-                className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-[7px]"
-                style={{
-                  background:
-                    "linear-gradient(225deg, var(--accent-strong) 0%, var(--accent) 100%)",
-                }}
-              >
-                <Sparkles className="h-[10px] w-[10px] text-white" />
+          <div key={msg.id} className="flex w-full flex-col gap-[14px]">
+            {/* AI Meta */}
+            <div className="flex items-center justify-between gap-[8px]">
+              <div className="flex items-center gap-[8px]">
+                <span
+                  className="text-[13px] font-semibold"
+                  style={{ color: "var(--text-primary)" }}
+                >
+                  Crysto
+                </span>
               </div>
               <span
-                className="text-[14px] font-semibold"
-                style={{ color: "var(--text-primary)" }}
-              >
-                Crysto
-              </span>
-              <span
-                className="font-mono text-[11px]"
+                className="font-mono text-[11px] tabular-nums"
                 style={{ color: "var(--text-tertiary)" }}
               >
                 {timeStr}
@@ -161,40 +171,24 @@ export function MessageList() {
             )}
 
             {msg.changes.length > 0 && (
-              <div className="flex flex-col gap-[6px]">
+              <div className="flex flex-col gap-[10px]">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-[5px]">
-                    <span
-                      className="text-[13px] font-semibold tracking-[0.8px]"
-                      style={{ color: "var(--text-secondary)" }}
-                    >
-                      笔记变更提案
-                    </span>
-                    <span
-                      className="rounded-full px-[5px] font-mono text-[11px]"
-                      style={{
-                        backgroundColor: "var(--bg-elevated)",
-                        color: "var(--text-secondary)",
-                      }}
-                    >
-                      {msg.changes.length}
-                    </span>
-                  </div>
+                  <span
+                    className="text-[11px] font-medium"
+                    style={{ color: "var(--text-secondary)" }}
+                  >
+                    笔记变更提案 ({msg.changes.length})
+                  </span>
                   <span
                     className="text-[11px]"
                     style={{ color: "var(--text-tertiary)" }}
                   >
-                    点击定位到右侧 Diff
+                    点击定位右侧 Diff
                   </span>
                 </div>
 
-                {/* Unified rounded Proposal List (exact Crysto 2.0 r=12) */}
-                <div
-                  className="flex flex-col overflow-hidden rounded-[12px] border divide-y"
-                  style={{
-                    borderColor: "var(--border-default)",
-                  }}
-                >
+                {/* Structured Change Proposal Cards (Stitch v2.0) */}
+                <div className="flex flex-col gap-[8px]">
                   {msg.changes.map((ch) => {
                     const isPending = pendingChanges.some(
                       (p) => p.id === ch.changeId
@@ -205,7 +199,9 @@ export function MessageList() {
                         ? "var(--add-bg)"
                         : ch.action === "delete"
                           ? "var(--del-bg)"
-                          : "var(--mod-bg)";
+                          : isActive
+                            ? "var(--bg-surface)"
+                            : "var(--mod-bg)";
                     const badgeFg =
                       ch.action === "create"
                         ? "var(--add-text)"
@@ -224,56 +220,63 @@ export function MessageList() {
                         key={ch.changeId}
                         type="button"
                         onClick={() => handleOpenChange(ch.changeId, ch.path)}
-                        className="flex min-h-[48px] w-full items-center gap-[9px] px-[12px] py-[6px] text-left cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
+                        className="flex w-full items-center justify-between gap-[12px] rounded-[14px] border px-[14px] py-[11px] text-left cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
                         style={{
                           backgroundColor: isActive
-                            ? "var(--accent-soft)"
+                            ? "var(--mod-bg)"
                             : "var(--bg-surface)",
-                          borderColor: "var(--border-subtle)",
+                          borderColor: isActive
+                            ? "var(--accent)"
+                            : "var(--border-default)",
+                          boxShadow: "var(--shadow-island)",
                         }}
                       >
-                        <span
-                          className="flex h-[17px] w-[17px] shrink-0 items-center justify-center rounded-[4px] font-mono text-[11px] font-semibold"
-                          style={{
-                            backgroundColor: badgeBg,
-                            color: badgeFg,
-                          }}
-                        >
-                          {badgeLabel}
-                        </span>
-                        <div className="flex flex-1 flex-col gap-[2px] min-w-0">
+                        <div className="flex items-center gap-[10px] min-w-0">
                           <span
-                            className="truncate font-mono text-[11px] font-medium"
-                            style={{ color: "var(--text-primary)" }}
+                            className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-[7px] font-mono text-[11px] font-semibold"
+                            style={{
+                              backgroundColor: badgeBg,
+                              color: badgeFg,
+                            }}
                           >
-                            {ch.path}
+                            {badgeLabel}
                           </span>
-                          {ch.reason && (
+                          <div className="flex flex-col gap-[2px] min-w-0">
                             <span
-                              className="truncate text-[11px]"
-                              style={{ color: "var(--text-tertiary)" }}
+                              className="truncate font-mono text-[12px] font-medium"
+                              style={{ color: "var(--text-primary)" }}
                             >
-                              {ch.reason}
+                              {ch.path}
                             </span>
-                          )}
+                            {ch.reason && (
+                              <span
+                                className="truncate text-[11px]"
+                                style={{ color: "var(--text-secondary)" }}
+                              >
+                                {ch.reason}
+                              </span>
+                            )}
+                          </div>
                         </div>
-                        <span
-                          className="shrink-0 rounded-full px-[6px] py-[2px] text-[11px] font-medium"
-                          style={{
-                            backgroundColor: isPending
-                              ? "var(--accent-soft)"
-                              : "var(--bg-panel)",
-                            color: isPending
-                              ? "var(--accent-text)"
-                              : "var(--text-tertiary)",
-                          }}
-                        >
-                          {isPending ? "待审阅" : "已处理"}
-                        </span>
-                        <ChevronRight
-                          className="h-[11px] w-[11px] shrink-0"
-                          style={{ color: "var(--text-tertiary)" }}
-                        />
+                        <div className="flex items-center gap-[6px] shrink-0">
+                          <span
+                            className="rounded-full px-[8px] py-[2px] text-[11px] font-medium"
+                            style={{
+                              backgroundColor: isPending
+                                ? "var(--warn-soft)"
+                                : "var(--bg-panel)",
+                              color: isPending
+                                ? "var(--warn-text)"
+                                : "var(--text-tertiary)",
+                            }}
+                          >
+                            {isPending ? "待审阅" : "已处理"}
+                          </span>
+                          <ChevronRight
+                            className="h-[13px] w-[13px]"
+                            style={{ color: "var(--text-tertiary)" }}
+                          />
+                        </div>
                       </button>
                     );
                   })}

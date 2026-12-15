@@ -406,6 +406,40 @@ pub fn apply_note_change_impl(
     }
 }
 
+pub fn move_note_impl(
+    vault_path: &str,
+    from_rel_path: &str,
+    to_rel_path: &str,
+) -> AppResult<(String, String)> {
+    let (from_full, norm_from) = resolve_safe_path(vault_path, from_rel_path)?;
+    let (to_full, norm_to) = resolve_safe_path(vault_path, to_rel_path)?;
+
+    if !from_full.exists() || !from_full.is_file() {
+        return Err(AppError::Custom(format!(
+            "源笔记文件不存在: {}",
+            norm_from
+        )));
+    }
+
+    if norm_from == norm_to {
+        return Ok((norm_from, norm_to));
+    }
+
+    if to_full.exists() {
+        return Err(AppError::Custom(format!(
+            "目标目录已存在同名笔记: {}",
+            norm_to
+        )));
+    }
+
+    if let Some(parent) = to_full.parent() {
+        fs::create_dir_all(parent)?;
+    }
+
+    fs::rename(&from_full, &to_full)?;
+    Ok((norm_from, norm_to))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

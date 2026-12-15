@@ -1,18 +1,33 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
-  ChevronRight,
   FileText,
   Folder,
-  Library,
+  FolderOpen,
   Plus,
   Search,
   Star,
+  X,
 } from "lucide-react";
-import type { FileNode } from "../../types/vault";
 import { useVaultStore } from "../../store/useVaultStore";
+import { useSettingsStore } from "../../store/useSettingsStore";
+import type { FileNode } from "../../types/vault";
 import { ScrollArea } from "../ui/ScrollArea";
 
-type TreeFilter = "all" | "favorites" | "pending";
+type VaultFilter = "all" | "fav" | "pending";
+
+interface DraggingNoteState {
+  path: string;
+  name: string;
+  sourceDir: string;
+  x: number;
+  y: number;
+}
+
+function getParentDir(relPath: string): string {
+  const idx = relPath.lastIndexOf("/");
+  return idx >= 0 ? relPath.slice(0, idx) : "";
+}
 
 function countFiles(nodes: FileNode[]): number {
   let c = 0;
@@ -26,459 +41,686 @@ function countFiles(nodes: FileNode[]): number {
   return c;
 }
 
-function filterTree(
-  nodes: FileNode[],
-  query: string,
-  filter: TreeFilter,
-  favorites: Set<string>,
-  pendingPaths: Set<string>
-): FileNode[] {
-  const q = query.trim().toLowerCase();
+function flattenFiles(nodes: FileNode[]): FileNode[] {
   const out: FileNode[] = [];
-
   for (const n of nodes) {
     if (n.isDir) {
-      const children = filterTree(
-        n.children ?? [],
-        query,
-        filter,
-        favorites,
-        pendingPaths
-      );
-      if (children.length > 0) {
-        out.push({ ...n, children });
-      }
+      if (n.children) out.push(...flattenFiles(n.children));
     } else {
-      const matchFilter =
-        filter === "all" ||
-        (filter === "favorites" && favorites.has(n.path)) ||
-        (filter === "pending" && pendingPaths.has(n.path));
-      const matchQuery =
-        !q ||
-        n.name.toLowerCase().includes(q) ||
-        n.path.toLowerCase().includes(q);
-      if (matchFilter && matchQuery) {
-        out.push(n);
-      }
+      out.push(n);
     }
   }
   return out;
 }
 
-function TreeItem({
-  node,
-  depth,
-  selectedPath,
-  favorites,
-  pendingPaths,
-  isDirOpen,
-  onDirMouseDown,
-  onDirMouseEnter,
-  onDirKeyToggle,
-  onSelect,
-}: {
-  node: FileNode;
-  depth: number;
-  selectedPath: string | null;
-  favorites: Set<string>;
-  pendingPaths: Set<string>;
-  isDirOpen: (path: string, depth: number) => boolean;
-  onDirMouseDown: (path: string, depth: number, e: React.MouseEvent) => void;
-  onDirMouseEnter: (path: string, e: React.MouseEvent) => void;
-  onDirKeyToggle: (path: string, depth: number) => void;
-  onSelect: (path: string) => void;
-}) {
-  if (node.isDir) {
-    const open = isDirOpen(node.path, depth);
-    const fileCount = countFiles(node.children ?? []);
-    return (
-      <div className="flex flex-col gap-[1px]">
-        <button
-          type="button"
-          onMouseDown={(e) => onDirMouseDown(node.path, depth, e)}
-          onMouseEnter={(e) => onDirMouseEnter(node.path, e)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              onDirKeyToggle(node.path, depth);
-            }
-          }}
-          className="flex h-[36px] w-full items-center gap-[5px] rounded-[10px] px-[6px] text-left cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
-          style={{
-            paddingLeft: `${depth * 12 + 6}px`,
-            color: "var(--text-secondary)",
-          }}
-        >
-          <ChevronRight
-            className={`h-[9px] w-[9px] shrink-0 transition-transform duration-150 ${
-              open ? "rotate-90" : ""
-            }`}
-            style={{ color: "var(--text-tertiary)" }}
-          />
-          <Folder
-            className="h-[11px] w-[11px] shrink-0"
-            style={{ color: "var(--text-tertiary)" }}
-          />
-          <span className="flex-1 truncate text-[13px] font-medium">
-            {node.name}
-          </span>
-          <span
-            className="font-mono text-[11px] shrink-0"
-            style={{ color: "var(--text-tertiary)" }}
-          >
-            {fileCount}
-          </span>
-        </button>
-
-        {open &&
-          node.children?.map((child) => (
-            <TreeItem
-              key={child.path}
-              node={child}
-              depth={depth + 1}
-              selectedPath={selectedPath}
-              favorites={favorites}
-              pendingPaths={pendingPaths}
-              isDirOpen={isDirOpen}
-              onDirMouseDown={onDirMouseDown}
-              onDirMouseEnter={onDirMouseEnter}
-              onDirKeyToggle={onDirKeyToggle}
-              onSelect={onSelect}
-            />
-          ))}
-      </div>
-    );
-  }
-
-  const isSelected = selectedPath === node.path;
-  const isPending = pendingPaths.has(node.path);
-  const isFav = favorites.has(node.path);
-
-  return (
-    <button
-      type="button"
-      onClick={() => onSelect(node.path)}
-      className="flex h-[36px] w-full items-center gap-[5px] rounded-[10px] border pr-[6px] text-left cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
-      style={{
-        paddingLeft: `${depth * 12 + 20}px`,
-        backgroundColor: isSelected ? "var(--bg-surface)" : "transparent",
-        borderColor: isSelected ? "var(--border-subtle)" : "transparent",
-        color: isSelected ? "var(--text-primary)" : "var(--text-secondary)",
-      }}
-    >
-      {isSelected && (
-        <span
-          className="h-[10px] w-[2px] shrink-0 rounded-[1px]"
-          style={{ backgroundColor: "var(--accent)" }}
-        />
-      )}
-      <FileText
-        className="h-[10px] w-[10px] shrink-0"
-        style={{
-          color: isSelected ? "var(--accent-text)" : "var(--text-tertiary)",
-        }}
-      />
-      <span
-        className={`flex-1 truncate text-[13px] ${
-          isSelected ? "font-medium" : "font-normal"
-        }`}
-      >
-        {node.name}
-      </span>
-      {isPending ? (
-        <span
-          className="shrink-0 font-mono text-[8.5px]"
-          style={{ color: "var(--text-tertiary)" }}
-        >
-          待审阅
-        </span>
-      ) : isFav ? (
-        <Star
-          className="h-[9px] w-[9px] shrink-0 fill-current"
-          style={{ color: "var(--warn)" }}
-        />
-      ) : null}
-    </button>
-  );
-}
-
-export function VaultExplorer({ width = 338 }: { width?: number }) {
+export function VaultExplorer() {
   const {
     fileTree,
+    pendingChanges,
     selectedNotePath,
     favoriteNotes,
-    pendingChanges,
     openNote,
     createNewNote,
+    moveNote,
+    setActiveChangeId,
+    setActiveRightMode,
   } = useVaultStore();
+  const vaultPath = useSettingsStore((s) => s.settings.vaultPath);
 
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<TreeFilter>("all");
-  const [creating, setCreating] = useState(false);
-  const [newPath, setNewPath] = useState("");
-  const [openMap, setOpenMap] = useState<Record<string, boolean>>({});
-  const searchInputRef = useRef<HTMLInputElement>(null);
-  const dragToggleRef = useRef<{
-    active: boolean;
-    targetOpen: boolean;
+  const [filter, setFilter] = useState<VaultFilter>("all");
+  const [collapsedDirs, setCollapsedDirs] = useState<Record<string, boolean>>(
+    {}
+  );
+  const [swipingCollapse, setSwipingCollapse] = useState(false);
+  const [draggingNote, setDraggingNote] = useState<DraggingNoteState | null>(
+    null
+  );
+  const [dropTargetDir, setDropTargetDir] = useState<string | null>(null);
+  const [moveError, setMoveError] = useState<string | null>(null);
+
+  const collapsedDirsRef = useRef(collapsedDirs);
+  collapsedDirsRef.current = collapsedDirs;
+
+  // Refs for swipe-to-toggle folder icon gesture
+  const swipeCollapseRef = useRef<{
+    targetCollapsed: boolean;
     visited: Set<string>;
-  }>({ active: false, targetOpen: true, visited: new Set() });
+  } | null>(null);
+  const suppressFolderClickRef = useRef(false);
+
+  // Refs for pointer-based note drag-and-drop across directories
+  const pendingDragRef = useRef<{
+    path: string;
+    name: string;
+    sourceDir: string;
+    startX: number;
+    startY: number;
+    active: boolean;
+  } | null>(null);
+  const dropTargetDirRef = useRef<string | null>(null);
+  const suppressFileClickRef = useRef(false);
+  const autoExpandTimerRef = useRef<number | null>(null);
+  const autoExpandDirRef = useRef<string | null>(null);
 
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        searchInputRef.current?.focus();
+    const clearAutoExpand = () => {
+      if (autoExpandTimerRef.current !== null) {
+        window.clearTimeout(autoExpandTimerRef.current);
+        autoExpandTimerRef.current = null;
       }
+      autoExpandDirRef.current = null;
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
 
-  useEffect(() => {
-    const endDrag = () => {
-      if (dragToggleRef.current.active) {
-        dragToggleRef.current.active = false;
-        dragToggleRef.current.visited.clear();
-      }
-    };
-    window.addEventListener("mouseup", endDrag);
-    window.addEventListener("blur", endDrag);
-    return () => {
-      window.removeEventListener("mouseup", endDrag);
-      window.removeEventListener("blur", endDrag);
-    };
-  }, []);
-
-  const isDirOpen = useCallback(
-    (path: string, depth: number) => {
-      if (path in openMap) return openMap[path];
-      return depth < 2;
-    },
-    [openMap]
-  );
-
-  const handleDirMouseDown = useCallback(
-    (path: string, depth: number, e: React.MouseEvent) => {
-      if (e.button !== 0) return;
-      e.preventDefault();
-      const nextOpen = !isDirOpen(path, depth);
-      dragToggleRef.current = {
-        active: true,
-        targetOpen: nextOpen,
-        visited: new Set([path]),
-      };
-      setOpenMap((prev) => ({ ...prev, [path]: nextOpen }));
-    },
-    [isDirOpen]
-  );
-
-  const handleDirMouseEnter = useCallback(
-    (path: string, e: React.MouseEvent) => {
-      const drag = dragToggleRef.current;
-      if (!drag.active) return;
-      if ((e.buttons & 1) === 0) {
-        drag.active = false;
-        drag.visited.clear();
+    const onPointerMove = (e: PointerEvent) => {
+      // 1. Swipe-collapse across folders while holding folder icon
+      if (swipeCollapseRef.current) {
+        const hitElements = document.elementsFromPoint(e.clientX, e.clientY);
+        for (const el of hitElements) {
+          const folderEl = (el as HTMLElement).closest?.(
+            "[data-folder-path]"
+          ) as HTMLElement | null;
+          const folderPath = folderEl?.dataset.folderPath;
+          if (folderPath) {
+            if (!swipeCollapseRef.current.visited.has(folderPath)) {
+              swipeCollapseRef.current.visited.add(folderPath);
+              const target = swipeCollapseRef.current.targetCollapsed;
+              setCollapsedDirs((prev) =>
+                prev[folderPath] === target
+                  ? prev
+                  : { ...prev, [folderPath]: target }
+              );
+            }
+            break;
+          }
+        }
         return;
       }
-      if (drag.visited.has(path)) return;
-      drag.visited.add(path);
-      setOpenMap((prev) => ({ ...prev, [path]: drag.targetOpen }));
-    },
-    []
-  );
 
-  const handleDirKeyToggle = useCallback(
-    (path: string, depth: number) => {
-      const nextOpen = !isDirOpen(path, depth);
-      setOpenMap((prev) => ({ ...prev, [path]: nextOpen }));
-    },
-    [isDirOpen]
-  );
+      // 2. Dragging a note across folders / notes
+      const drag = pendingDragRef.current;
+      if (!drag) return;
 
-  const totalCount = useMemo(() => countFiles(fileTree), [fileTree]);
-  const favoritesSet = useMemo(() => new Set(favoriteNotes), [favoriteNotes]);
-  const pendingSet = useMemo(
+      if (!drag.active) {
+        const dist = Math.hypot(
+          e.clientX - drag.startX,
+          e.clientY - drag.startY
+        );
+        if (dist < 6) return;
+        drag.active = true;
+        suppressFileClickRef.current = true;
+        setMoveError(null);
+      }
+
+      setDraggingNote({
+        path: drag.path,
+        name: drag.name,
+        sourceDir: drag.sourceDir,
+        x: e.clientX,
+        y: e.clientY,
+      });
+
+      const hitElements = document.elementsFromPoint(e.clientX, e.clientY);
+      let resolvedDir: string | null = null;
+      let hoveredCollapsedFolder: string | null = null;
+
+      for (const el of hitElements) {
+        const htmlEl = el as HTMLElement;
+        if (!hoveredCollapsedFolder) {
+          const fPath = htmlEl.dataset?.folderPath;
+          if (fPath && collapsedDirsRef.current[fPath]) {
+            hoveredCollapsedFolder = fPath;
+          }
+        }
+        if (htmlEl.dataset && "dropDir" in htmlEl.dataset) {
+          resolvedDir = htmlEl.dataset.dropDir ?? "";
+          break;
+        }
+      }
+
+      // Auto-expand collapsed folder after hovering 500ms while dragging a note
+      if (hoveredCollapsedFolder) {
+        if (autoExpandDirRef.current !== hoveredCollapsedFolder) {
+          clearAutoExpand();
+          autoExpandDirRef.current = hoveredCollapsedFolder;
+          const dirToOpen = hoveredCollapsedFolder;
+          autoExpandTimerRef.current = window.setTimeout(() => {
+            setCollapsedDirs((prev) => ({ ...prev, [dirToOpen]: false }));
+            autoExpandTimerRef.current = null;
+          }, 500);
+        }
+      } else {
+        clearAutoExpand();
+      }
+
+      const nextTarget =
+        resolvedDir !== null && resolvedDir !== drag.sourceDir
+          ? resolvedDir
+          : null;
+      if (dropTargetDirRef.current !== nextTarget) {
+        dropTargetDirRef.current = nextTarget;
+        setDropTargetDir(nextTarget);
+      }
+    };
+
+    const onPointerUp = () => {
+      clearAutoExpand();
+
+      if (swipeCollapseRef.current) {
+        swipeCollapseRef.current = null;
+        setSwipingCollapse(false);
+        window.setTimeout(() => {
+          suppressFolderClickRef.current = false;
+        }, 0);
+      }
+
+      const drag = pendingDragRef.current;
+      if (drag) {
+        pendingDragRef.current = null;
+        const targetDir = dropTargetDirRef.current;
+        dropTargetDirRef.current = null;
+        setDraggingNote(null);
+        setDropTargetDir(null);
+
+        if (drag.active) {
+          window.setTimeout(() => {
+            suppressFileClickRef.current = false;
+          }, 0);
+
+          if (targetDir !== null && targetDir !== drag.sourceDir) {
+            void moveNote(drag.path, targetDir).catch((err) => {
+              setMoveError(
+                err instanceof Error ? err.message : String(err || "移动失败")
+              );
+            });
+          }
+        }
+      }
+    };
+
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
+    return () => {
+      clearAutoExpand();
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
+    };
+  }, [moveNote]);
+
+  const pendingPathSet = useMemo(
     () => new Set(pendingChanges.map((c) => c.path)),
     [pendingChanges]
   );
 
-  const visibleTree = useMemo(
-    () => filterTree(fileTree, query, filter, favoritesSet, pendingSet),
-    [fileTree, query, filter, favoritesSet, pendingSet]
-  );
+  const totalCount = useMemo(() => countFiles(fileTree), [fileTree]);
 
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newPath.trim()) return;
-    await createNewNote(newPath.trim());
-    setNewPath("");
-    setCreating(false);
+  const flatFiltered = useMemo(() => {
+    const all = flattenFiles(fileTree);
+    const q = query.trim().toLowerCase();
+    return all.filter((f) => {
+      if (filter === "fav" && !favoriteNotes.includes(f.path)) return false;
+      if (filter === "pending" && !pendingPathSet.has(f.path)) return false;
+      if (q && !f.path.toLowerCase().includes(q) && !f.name.toLowerCase().includes(q)) {
+        return false;
+      }
+      return true;
+    });
+  }, [fileTree, query, filter, favoriteNotes, pendingPathSet]);
+
+  const handleSelectFile = (path: string) => {
+    const pending = pendingChanges.find((c) => c.path === path);
+    if (filter === "pending" && pending) {
+      setActiveChangeId(pending.id);
+      setActiveRightMode("review");
+      return;
+    }
+    void openNote(path);
   };
+
+  const handleCreateNote = async () => {
+    const name = window.prompt("输入新笔记路径（例如：技术/新笔记.md）");
+    if (!name?.trim()) return;
+    await createNewNote(name.trim());
+  };
+
+  const renderFileRow = (node: FileNode, isFlat = false) => {
+    const active = selectedNotePath === node.path;
+    const isPending = pendingPathSet.has(node.path);
+    const isFav = favoriteNotes.includes(node.path);
+    const parentDir = getParentDir(node.path);
+    const isBeingDragged = draggingNote?.path === node.path;
+
+    return (
+      <button
+        key={node.path}
+        type="button"
+        title={node.path}
+        data-drop-dir={isFlat ? undefined : parentDir}
+        onPointerDown={(e) => {
+          if (isFlat || e.button !== 0) return;
+          pendingDragRef.current = {
+            path: node.path,
+            name: node.name,
+            sourceDir: parentDir,
+            startX: e.clientX,
+            startY: e.clientY,
+            active: false,
+          };
+        }}
+        onClick={() => {
+          if (suppressFileClickRef.current) return;
+          handleSelectFile(node.path);
+        }}
+        className={`w-full min-w-0 text-left flex items-center justify-between gap-[8px] border ${
+          isFlat ? "px-[12px]" : "px-[8px]"
+        } cursor-pointer transition-colors hover:bg-[var(--bg-hover)] ${
+          isBeingDragged ? "opacity-45" : ""
+        }`}
+        style={{
+          paddingTop: "var(--row-py)",
+          paddingBottom: "var(--row-py)",
+          borderRadius: active ? "14px" : "10px",
+          backgroundColor: active ? "var(--mod-bg)" : "transparent",
+          borderColor: active ? "var(--accent)" : "transparent",
+          boxShadow: active ? "var(--island-shadow)" : undefined,
+          color: active ? "var(--text-primary)" : "var(--text-secondary)",
+        }}
+      >
+        <span className="inline-flex items-center gap-[8px] min-w-0">
+          <FileText
+            className="h-[15px] w-[15px] shrink-0"
+            style={{
+              color: active ? "var(--accent)" : "var(--text-tertiary)",
+            }}
+            aria-hidden="true"
+          />
+          <span className="truncate font-mono text-[12px] leading-[19px]">
+            {node.name}
+          </span>
+        </span>
+
+        <span className="flex items-center gap-[4px] shrink-0">
+          {isFav && (
+            <Star
+              className="h-[12px] w-[12px] fill-current"
+              style={{ color: "var(--mark-warn)" }}
+              aria-hidden="true"
+            />
+          )}
+          {isPending && (
+            <span
+              className="rounded-full px-[8px] py-[1px] text-[11px] leading-[16px]"
+              style={{
+                backgroundColor: "var(--warn-bg)",
+                color: "var(--warn-text)",
+              }}
+            >
+              待审阅
+            </span>
+          )}
+        </span>
+      </button>
+    );
+  };
+
+  const renderTree = (nodes: FileNode[], depth = 0) => {
+    const dirs = nodes.filter((n) => n.isDir);
+    const files = nodes.filter((n) => !n.isDir);
+    const childIndentClass =
+      depth < 5 ? "ml-[15px] pl-[6px]" : "ml-[8px] pl-[4px]";
+
+    return (
+      <div
+        className="flex flex-col min-w-0"
+        style={{
+          gap: depth === 0 ? "var(--tree-group-gap)" : "var(--tree-item-gap)",
+        }}
+      >
+        {dirs.map((dir) => {
+          const isCollapsed = !!collapsedDirs[dir.path];
+          const dirCount = countFiles(dir.children ?? []);
+          const isDropTarget =
+            draggingNote !== null && dropTargetDir === dir.path;
+          return (
+            <div
+              key={dir.path}
+              data-drop-dir={dir.path}
+              className="flex flex-col min-w-0 rounded-[12px] transition-colors"
+              style={{
+                gap: "var(--tree-item-gap)",
+                backgroundColor: isDropTarget ? "var(--mod-bg)" : undefined,
+                boxShadow: isDropTarget
+                  ? "inset 0 0 0 1px var(--accent)"
+                  : undefined,
+              }}
+            >
+              <button
+                type="button"
+                title={dir.path}
+                data-folder-path={dir.path}
+                data-drop-dir={dir.path}
+                onClick={() => {
+                  if (suppressFolderClickRef.current) return;
+                  setCollapsedDirs((prev) => ({
+                    ...prev,
+                    [dir.path]: !prev[dir.path],
+                  }));
+                }}
+                className="w-full min-w-0 flex items-center justify-between gap-[8px] px-[8px] rounded-[10px] cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
+                style={{
+                  paddingTop: "var(--dir-py)",
+                  paddingBottom: "var(--dir-py)",
+                }}
+              >
+                <span className="inline-flex items-center gap-[8px] min-w-0">
+                  <span
+                    title="按住拖动可快速折叠/展开多个目录"
+                    onPointerDown={(e) => {
+                      if (e.button !== 0) return;
+                      e.stopPropagation();
+                      e.preventDefault();
+                      const nextCollapsed = !collapsedDirsRef.current[dir.path];
+                      suppressFolderClickRef.current = true;
+                      swipeCollapseRef.current = {
+                        targetCollapsed: nextCollapsed,
+                        visited: new Set([dir.path]),
+                      };
+                      setSwipingCollapse(true);
+                      setCollapsedDirs((prev) => ({
+                        ...prev,
+                        [dir.path]: nextCollapsed,
+                      }));
+                    }}
+                    className="inline-flex h-[20px] w-[20px] -ml-[2px] shrink-0 items-center justify-center rounded-[6px] cursor-ns-resize transition-colors hover:bg-[var(--bg-hover)]"
+                  >
+                    {isCollapsed ? (
+                      <Folder
+                        className="h-[15px] w-[15px] shrink-0"
+                        style={{ color: "var(--text-secondary)" }}
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <FolderOpen
+                        className="h-[15px] w-[15px] shrink-0"
+                        style={{ color: "var(--accent)" }}
+                        aria-hidden="true"
+                      />
+                    )}
+                  </span>
+                  <span
+                    className="truncate text-[13px] leading-[18px] font-medium"
+                    style={{
+                      color: isCollapsed
+                        ? "var(--text-secondary)"
+                        : "var(--text-primary)",
+                    }}
+                  >
+                    {dir.name}
+                  </span>
+                </span>
+                <span
+                  className="font-mono text-[11px] leading-[16px] font-medium tabular-nums shrink-0"
+                  style={{ color: "var(--text-tertiary)" }}
+                >
+                  {dirCount}
+                </span>
+              </button>
+
+              {!isCollapsed && dir.children && dir.children.length > 0 && (
+                <div
+                  data-drop-dir={dir.path}
+                  className={`${childIndentClass} border-l flex flex-col min-w-0`}
+                  style={{
+                    borderColor: "var(--border-subtle)",
+                    gap: "var(--tree-item-gap)",
+                  }}
+                >
+                  {renderTree(dir.children, depth + 1)}
+                </div>
+              )}
+            </div>
+          );
+        })}
+
+        {files.length > 0 && (
+          <div
+            className="flex flex-col min-w-0"
+            style={{ gap: "var(--tree-item-gap)" }}
+          >
+            {files.map((f) => renderFileRow(f, false))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const useFlatList = query.trim().length > 0 || filter !== "all";
 
   return (
     <aside
-      className="flex shrink-0 flex-col h-full overflow-hidden border-l select-none"
-      style={{
-        width: `${width}px`,
-        backgroundColor: "var(--rail)",
-        borderLeftColor: "var(--border-subtle)",
-      }}
+      className="crysto-island flex h-full w-full flex-col justify-between overflow-hidden select-none min-w-0"
+      style={{ padding: "var(--panel-pad)", gap: "var(--panel-gap)" }}
     >
-      {/* Tree Search (p=10 12, 32px search box, exact Crysto 2.0 spec) */}
       <div
-        className="border-b px-[12px] py-[10px]"
-        style={{ borderColor: "var(--border-subtle)" }}
+        className="flex flex-1 min-h-0 flex-col"
+        style={{ gap: "var(--panel-gap)" }}
       >
-        <div
-          className="flex h-[32px] items-center gap-[6px] rounded-[6px] border px-[8px]"
-          style={{
-            backgroundColor: "var(--bg-input)",
-            borderColor: "var(--border-default)",
-          }}
-        >
-          <Search
-            className="h-[11px] w-[11px] shrink-0"
-            style={{ color: "var(--text-tertiary)" }}
-          />
-          <input
-            ref={searchInputRef}
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="搜索笔记、标签或全文"
-            className="flex-1 min-w-0 bg-transparent text-[11px] outline-none"
-            style={{ color: "var(--text-primary)" }}
-          />
-          <span
-            className="rounded-[3px] px-[4px] py-[1px] font-mono text-[8.5px] shrink-0"
-            style={{
-              backgroundColor: "var(--bg-elevated)",
-              color: "var(--text-tertiary)",
-            }}
-          >
-            ⌘K
-          </span>
-        </div>
-      </div>
-
-      {/* Tree Filters (全部 / 收藏 / 待审阅, p=12 16) */}
-      <div className="flex items-center gap-[3px] px-[16px] py-[12px]">
-        {(
-          [
-            { id: "all", label: "全部" },
-            { id: "favorites", label: "收藏" },
-            { id: "pending", label: "待审阅" },
-          ] as Array<{ id: TreeFilter; label: string }>
-        ).map((pill) => {
-          const active = filter === pill.id;
-          return (
-            <button
-              key={pill.id}
-              type="button"
-              onClick={() => setFilter(pill.id)}
-              className={`rounded-full border px-[7px] py-[2px] text-[11px] cursor-pointer transition-colors ${
-                active ? "font-medium" : "font-normal"
-              }`}
+        {/* Vault Search Input (exact Stitch 02_vault_reader) */}
+        <div className="relative flex items-center gap-[8px]">
+          <div className="relative flex flex-1 items-center">
+            <Search
+              className="pointer-events-none absolute left-[14px] h-[15px] w-[15px]"
+              style={{ color: "var(--text-tertiary)" }}
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              data-vault-search="true"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              aria-label="搜索笔记、标签或全文"
+              placeholder="搜索笔记、标签或全文…"
+              className="w-full rounded-[16px] border py-[9px] pl-[36px] pr-[30px] text-[13px] leading-[18px] outline-none transition-colors focus:border-[var(--accent)]"
               style={{
-                backgroundColor: active ? "var(--bg-elevated)" : "transparent",
-                borderColor: active ? "var(--border-default)" : "transparent",
-                color: active ? "var(--text-primary)" : "var(--text-tertiary)",
+                backgroundColor: "var(--bg-input)",
+                borderColor: "var(--border-default)",
+                color: "var(--text-primary)",
+                boxShadow: "var(--shadow-island)",
+              }}
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                aria-label="清除搜索"
+                className="absolute right-[10px] rounded-full p-0.5 cursor-pointer hover:bg-[var(--bg-hover)]"
+                style={{ color: "var(--text-tertiary)" }}
+              >
+                <X className="h-[13px] w-[13px]" />
+              </button>
+            )}
+          </div>
+          {vaultPath && (
+            <button
+              type="button"
+              onClick={handleCreateNote}
+              title="新建笔记"
+              aria-label="新建笔记"
+              className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[14px] border cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
+              style={{
+                backgroundColor: "var(--bg-surface)",
+                borderColor: "var(--border-default)",
+                color: "var(--text-secondary)",
               }}
             >
-              {pill.label}
+              <Plus className="h-[16px] w-[16px]" />
             </button>
-          );
-        })}
+          )}
+        </div>
+
+        {/* Filter Pills: 全部 / 收藏 / 待审阅 */}
+        <div
+          role="tablist"
+          aria-label="笔记筛选"
+          className="grid grid-cols-3 gap-[6px] rounded-full border p-[5px]"
+          style={{
+            backgroundColor: "var(--bg-panel)",
+            borderColor: "var(--border-subtle)",
+          }}
+        >
+          {(
+            [
+              { id: "all", label: "全部" },
+              { id: "fav", label: "收藏" },
+              { id: "pending", label: "待审阅" },
+            ] as const
+          ).map((item) => {
+            const active = filter === item.id;
+            return (
+              <button
+                key={item.id}
+                role="tab"
+                type="button"
+                aria-selected={active}
+                onClick={() => setFilter(item.id)}
+                className="rounded-full border px-[10px] py-[5px] text-[11px] leading-[16px] font-medium cursor-pointer transition-colors"
+                style={{
+                  backgroundColor: active ? "var(--bg-surface)" : "transparent",
+                  borderColor: active ? "var(--border-default)" : "transparent",
+                  color: active ? "var(--text-primary)" : "var(--text-secondary)",
+                  boxShadow: active ? "var(--shadow-island)" : undefined,
+                }}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Move error notice */}
+        {moveError && (
+          <div
+            className="flex items-center justify-between gap-[8px] rounded-[10px] border px-[10px] py-[6px] text-[11.5px]"
+            style={{
+              backgroundColor: "var(--del-bg)",
+              borderColor: "var(--del-line)",
+              color: "var(--del-text)",
+            }}
+          >
+            <span className="min-w-0 truncate" title={moveError}>
+              {moveError}
+            </span>
+            <button
+              type="button"
+              onClick={() => setMoveError(null)}
+              aria-label="关闭提示"
+              className="shrink-0 rounded-full p-0.5 cursor-pointer hover:opacity-80"
+            >
+              <X className="h-[12px] w-[12px]" />
+            </button>
+          </div>
+        )}
+
+        {/* Folder Tree / Filtered List */}
+        <ScrollArea
+          className={`flex-1 min-h-0 ${swipingCollapse ? "cursor-ns-resize" : ""}`}
+          viewportClassName="flex flex-col gap-[8px] overflow-x-hidden"
+        >
+          {!vaultPath ? (
+            <div
+              className="px-[10px] py-[20px] text-[12px]"
+              style={{ color: "var(--text-tertiary)" }}
+            >
+              请先在顶部或设置中选择本地笔记库目录
+            </div>
+          ) : useFlatList ? (
+            flatFiltered.length === 0 ? (
+              <div
+                className="px-[10px] py-[20px] text-[12px]"
+                style={{ color: "var(--text-tertiary)" }}
+              >
+                没有匹配的笔记
+              </div>
+            ) : (
+              <div className="flex flex-col gap-[4px] min-w-0">
+                {flatFiltered.map((f) => renderFileRow(f, true))}
+              </div>
+            )
+          ) : (
+            <div
+              data-drop-dir=""
+              className="flex flex-1 flex-col gap-[8px] min-w-0"
+            >
+              {renderTree(fileTree)}
+
+              {draggingNote && draggingNote.sourceDir !== "" && (
+                <div
+                  data-drop-dir=""
+                  className="mt-[4px] flex items-center justify-center rounded-[12px] border border-dashed px-[12px] py-[10px] text-[11.5px] font-medium transition-colors"
+                  style={{
+                    backgroundColor:
+                      dropTargetDir === "" ? "var(--mod-bg)" : "var(--bg-panel)",
+                    borderColor:
+                      dropTargetDir === ""
+                        ? "var(--accent)"
+                        : "var(--border-strong)",
+                    color:
+                      dropTargetDir === ""
+                        ? "var(--accent-text)"
+                        : "var(--text-secondary)",
+                  }}
+                >
+                  松开以移至根目录
+                </div>
+              )}
+            </div>
+          )}
+        </ScrollArea>
       </div>
 
-      {/* Tree List (p=0 12, gap=4) */}
-      <ScrollArea
-        className="flex-1"
-        viewportClassName="px-[12px] pb-2 flex flex-col gap-[4px]"
-      >
-        {visibleTree.length === 0 ? (
-          <div
-            className="px-2 py-6 text-center text-[11px]"
-            style={{ color: "var(--text-tertiary)" }}
-          >
-            {query || filter !== "all" ? "没有匹配的笔记" : "暂无 .md 笔记文件"}
-          </div>
-        ) : (
-          visibleTree.map((node) => (
-            <TreeItem
-              key={node.path}
-              node={node}
-              depth={0}
-              selectedPath={selectedNotePath}
-              favorites={favoritesSet}
-              pendingPaths={pendingSet}
-              isDirOpen={isDirOpen}
-              onDirMouseDown={handleDirMouseDown}
-              onDirMouseEnter={handleDirMouseEnter}
-              onDirKeyToggle={handleDirKeyToggle}
-              onSelect={(p) => openNote(p)}
-            />
-          ))
-        )}
-      </ScrollArea>
-
-      {/* Quick inline new-note input */}
-      {creating && (
-        <form
-          onSubmit={handleCreate}
-          className="flex items-center gap-1 border-t px-[10px] py-[6px]"
-          style={{ borderColor: "var(--border-subtle)" }}
-        >
-          <input
-            type="text"
-            autoFocus
-            value={newPath}
-            onChange={(e) => setNewPath(e.target.value)}
-            placeholder="例如：技术/新笔记.md"
-            className="flex-1 min-w-0 rounded-[4px] border px-2 py-1 font-mono text-[10px] outline-none"
-            style={{
-              backgroundColor: "var(--bg-input)",
-              borderColor: "var(--border-default)",
-              color: "var(--text-primary)",
-            }}
-          />
-          <button
-            type="submit"
-            className="rounded-[4px] px-2 py-1 text-[10px] font-medium text-white cursor-pointer"
-            style={{ backgroundColor: "var(--accent)" }}
-          >
-            创建
-          </button>
-        </form>
-      )}
-
-      {/* Tree Footer (32px bg-panel status bar aligned with left 笔记预览状态栏, exact Crysto 2.0 ijNt7) */}
+      {/* Local Vault Summary Footer */}
       <div
-        className="flex h-[32px] shrink-0 items-center justify-between gap-[6px] border-t px-[18px]"
-        style={{
-          backgroundColor: "var(--bg-panel)",
-          borderColor: "var(--border-subtle)",
-        }}
+        className="flex shrink-0 items-center justify-between border-t pt-[14px] px-[4px]"
+        style={{ borderColor: "var(--border-subtle)" }}
       >
-        <div
-          className="flex items-center gap-[4px] min-w-0 font-mono text-[11px]"
+        <span
+          className="text-[11px] leading-[16px]"
+          style={{ color: "var(--text-secondary)" }}
+        >
+          本地索引正常
+        </span>
+        <span
+          className="font-mono text-[11px] leading-[16px] font-medium tabular-nums"
           style={{ color: "var(--text-tertiary)" }}
         >
-          <Library className="h-[10px] w-[10px] shrink-0" aria-hidden="true" />
-          <span className="truncate">{totalCount} 篇 · 已索引</span>
-        </div>
-        <button
-          type="button"
-          onClick={() => setCreating((v) => !v)}
-          className="flex shrink-0 items-center gap-[3px] text-[11px] font-medium cursor-pointer hover:opacity-85"
-          style={{ color: "var(--accent-text)" }}
-        >
-          <Plus className="h-[9px] w-[9px]" />
-          <span>新建</span>
-        </button>
+          {totalCount.toLocaleString()} 篇
+        </span>
       </div>
+
+      {/* Floating Drag Ghost Pill */}
+      {draggingNote &&
+        createPortal(
+          <div
+            className="pointer-events-none fixed z-[9999] inline-flex max-w-[220px] items-center gap-[6px] rounded-full border px-[12px] py-[6px] font-mono text-[12px] font-medium"
+            style={{
+              left: `${draggingNote.x + 12}px`,
+              top: `${draggingNote.y + 12}px`,
+              backgroundColor: "var(--bg-elevated)",
+              borderColor: "var(--accent)",
+              color: "var(--text-primary)",
+              boxShadow: "var(--shadow-popover)",
+            }}
+          >
+            <FileText
+              className="h-[13px] w-[13px] shrink-0"
+              style={{ color: "var(--accent)" }}
+            />
+            <span className="truncate">{draggingNote.name}</span>
+          </div>,
+          document.body
+        )}
     </aside>
   );
 }
